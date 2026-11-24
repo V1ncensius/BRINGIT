@@ -12,10 +12,14 @@ class Auth
         if (!preg_match('/^Bearer\s+(.+)$/i', trim($header), $m)) {
             Http::fail(401, 'Sesi berakhir. Silakan masuk kembali.');
         }
-        $uid = Jwt::verify(trim($m[1]));
-        if (!$uid) Http::fail(401, 'Sesi berakhir. Silakan masuk kembali.');
-        $user = Database::one('SELECT * FROM users WHERE id = ?', [$uid]);
+        $claims = Jwt::verify(trim($m[1]));
+        if (!$claims) Http::fail(401, 'Sesi berakhir. Silakan masuk kembali.');
+        $user = Database::one('SELECT * FROM users WHERE id = ?', [$claims['user_id']]);
         if (!$user) Http::fail(401, 'Sesi berakhir. Silakan masuk kembali.');
+        if ($user['status'] === 'deleted' || !empty($user['deleted_at'])) Http::fail(401, 'Akun ini telah dihapus.');
+        if (isset($user['email_verified']) && !(int) $user['email_verified']) Http::fail(403, 'Verifikasi email Anda sebelum menggunakan BRINGIT.', ['code' => 'EMAIL_UNVERIFIED']);
+        if ((int) ($user['auth_token_version'] ?? 0) !== (int) $claims['version']) Http::fail(401, 'Sesi sudah diperbarui. Silakan masuk kembali.');
+        if ($user['status'] === 'rejected') Http::fail(403, 'Akun ditolak dan tidak dapat menggunakan layanan.');
         if ($mustBeTeam && $user['role'] !== 'team') {
             Http::fail(403, 'Anda tidak memiliki akses ke fitur ini.');
         }

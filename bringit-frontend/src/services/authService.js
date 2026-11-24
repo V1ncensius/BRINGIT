@@ -4,6 +4,8 @@ import { api } from './apiClient';
 export const authService = {
   login: (email, password) => api.post('/auth/login', { email, password }),
   register: (payload) => api.post('/auth/register', payload),
+  verifyEmail: (token) => api.post('/auth/verify-email', { token }),
+  resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
   me: () => api.get('/auth/me'),
   resendVerification: (email) => api.post('/auth/resend-verification', { email }),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),

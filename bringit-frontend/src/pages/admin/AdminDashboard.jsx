@@ -4,7 +4,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
 import { useAsync } from '../../hooks/useAsync';
 import { adminService } from '../../services/adminService';
-import { AdminStats, CommissionForm, DisputePanel, ModerationPanel, PlanForm, SportsPanel, TransactionsTable, VerificationPanel, downloadCSV } from './sections';
+import { AdminStats, CommissionForm, DisputePanel, ModerationPanel, PlanForm, PrivacyRequestsPanel, SportsPanel, TransactionsTable, VerificationPanel, downloadCSV } from './sections';
 
 /** Ringkasan admin — UC-18 & UC-19 (FR-21..FR-26) */
 export default function AdminDashboard() {
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
               <VerificationPanel onChanged={summary.reload} />
               <ModerationPanel onChanged={summary.reload} />
             </div>
-            {tab === 'akun' && <DisputePanel onChanged={summary.reload} />}
+            {tab === 'akun' && <><DisputePanel onChanged={summary.reload} /><PrivacyRequestsPanel /></>}
           </>
         )}
         {(tab === 'ringkasan' || tab === 'konfigurasi') && (

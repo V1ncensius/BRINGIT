@@ -45,7 +45,7 @@ export default function Login() {
       const u = await login(form.email.trim(), form.password, form.remember);
       nav(loc.state?.from || ROLE_HOME[u.role] || '/', { replace: true });
     } catch (err) {
-      setAlert({ message: err.message, unverified: err.errors?.code === 'UNVERIFIED' });
+      setAlert({ message: err.message, unverified: ['UNVERIFIED', 'EMAIL_UNVERIFIED'].includes(err.errors?.code) });
     } finally {
       setBusy(false);
     }

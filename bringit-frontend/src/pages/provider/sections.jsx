@@ -11,6 +11,7 @@ import { providerService } from '../../services/providerService';
 import { sportService } from '../../services/sportService';
 import { BOOKING_STATUS_LABEL, CITIES, TIME_SLOTS } from '../../config/constants';
 import { cx, dateShort, dayMonth, rupiah, timeRange, todayISO } from '../../lib/format';
+import DeadlineCountdown from '../../components/ui/DeadlineCountdown';
 
 /* ---------------- Pesanan masuk (UC-13 / UC-16) ---------------- */
 export function OrderItem({ b, onAction, busy, showActions = true }) {
@@ -49,6 +50,7 @@ export function OrderItem({ b, onAction, busy, showActions = true }) {
           </Button>
         )}
       </div>
+      {b.status === 'pending' && <div className="mt-3"><DeadlineCountdown at={b.response_deadline_at} /></div>}
     </li>
   );
 }
@@ -287,7 +289,7 @@ export function Earnings({ compact = false }) {
         </>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[13px] text-muted">Rekening pencairan: {data.data?.payout_account || '-'}</span>
+        <span className="text-[13px] text-muted">Rekening pencairan: {data.data?.payout_account || 'Belum diatur'}</span>
         {compact && rows.length > 3 && (
           <button onClick={() => setShowAll((s) => !s)} className="btn-secondary btn-sm">
             {showAll ? 'Ringkas' : 'Lihat laporan'}
@@ -306,12 +308,18 @@ export function ProfileForm({ onSaved }) {
   const profile = useAsync(() => providerService.getProfile(), []);
   const sports = useAsync(() => sportService.listActive(), []);
   const [f, setF] = useState(null);
+  const [documentFile, setDocumentFile] = useState(null);
+  const [selectedSportId, setSelectedSportId] = useState('');
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
     const p = profile.data;
-    if (p) setF({ name: p.name, city: p.city, rate: p.rate ? String(p.rate) : '', specialization: p.specialization || [], license: p.license || '', duration: p.duration || '60 menit / pertandingan', package: p.package || '', delivery: p.delivery || '', portfolio: p.portfolio || '', bio: p.bio || '' });
-  }, [profile.data]);
+    if (p) {
+      setF({ name: p.name, city: p.city, rate: p.rate ? String(p.rate) : '', specialization: p.specialization || [], license: p.license || '', duration: p.duration || '60 menit / pertandingan', package: p.package || '', delivery: p.delivery || '', portfolio: p.portfolio || '', bio: p.bio || '' });
+      const firstSport = (sports.data || []).find((sport) => (p.specialization || []).includes(sport.name));
+      if (firstSport) setSelectedSportId(String(firstSport.id));
+    }
+  }, [profile.data, sports.data]);
 
   if (profile.loading || !f) return <section className="card card-pad"><LoadingBlock rows={4} /></section>;
   const p = profile.data;
@@ -334,6 +342,19 @@ export function ProfileForm({ onSaved }) {
       profile.reload();
       refresh();
       onSaved?.();
+    }
+  };
+
+  const uploadDocument = async () => {
+    if (!documentFile) return toast('Pilih dokumen PDF, JPG, atau PNG terlebih dahulu.', 'error');
+    if (isRef && !selectedSportId) return toast('Pilih cabang olahraga untuk sertifikat ini.', 'error');
+    const form = new FormData();
+    form.append('document', documentFile);
+    if (isRef) form.append('sport_category_id', selectedSportId);
+    const ok = await run('document', () => providerService.uploadVerificationFile(form));
+    if (ok) {
+      setDocumentFile(null);
+      profile.reload();
     }
   };
 
@@ -386,6 +407,19 @@ export function ProfileForm({ onSaved }) {
             <Input label="Portofolio" value={f.portfolio} onChange={set('portfolio')} placeholder="instagram.com/akunmu" />
           </>
         )}
+        <div className="rounded-lg border border-ink-600 bg-ink-900/60 p-4">
+          <p className="label">{isRef ? 'Sertifikat wasit per cabang' : 'Portofolio fotografer'}</p>
+          <p className="mb-3 text-[13px] text-muted">{isRef ? 'Unggah sertifikat untuk setiap cabang spesialisasi yang dipilih.' : 'Unggah contoh karya/portofolio untuk ditinjau admin.'} PDF, JPG, atau PNG, maksimal 5 MB. Berkas hanya dapat diunduh admin.</p>
+          {isRef && <Select label="Cabang pada sertifikat" value={selectedSportId} onChange={(event) => setSelectedSportId(event.target.value)}>
+            <option value="">Pilih cabang spesialisasi</option>
+            {(sports.data || []).filter((sport) => f.specialization.includes(sport.name)).map((sport) => <option key={sport.id} value={sport.id}>{sport.name}</option>)}
+          </Select>}
+          {!!p.verification_files?.length && <ul className="mb-3 space-y-1 text-sm text-zinc-200">{p.verification_files.map((file) => <li key={file.id}>Tersimpan: {file.file_name}{file.sport_name ? ` · ${file.sport_name}` : ' · Portofolio'}</li>)}</ul>}
+          <div className="flex flex-wrap items-center gap-3">
+            <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setDocumentFile(e.target.files?.[0] || null)} className="block max-w-full text-sm text-zinc-300 file:mr-3 file:rounded-md file:border-0 file:bg-ink-700 file:px-3 file:py-2 file:text-zinc-100" />
+            <Button size="sm" variant="secondary" onClick={uploadDocument} loading={busy === 'document'} disabled={!documentFile || !!busy}>Unggah dokumen</Button>
+          </div>
+        </div>
         <Textarea label="Deskripsi singkat" rows={2} value={f.bio} onChange={set('bio')} />
       </div>
       <div className="mt-5 flex justify-between text-[15px]">
@@ -397,7 +431,7 @@ export function ProfileForm({ onSaved }) {
       <Button className="mt-5" size="lg" onClick={save} loading={busy === 'save'}>
         Simpan profil {isRef ? 'wasit' : 'fotografer'}
       </Button>
-      {p.verification_status !== 'verified' && <p className="mt-4 text-[13px] text-muted">Profil tampil di pencarian setelah admin memverifikasi dokumen Anda. Pesanan belum bisa diterima sebelum verifikasi selesai.</p>}
+      {p.verification_status !== 'verified' && <p className="mt-4 text-[13px] text-muted">{isRef ? 'Admin memeriksa satu sertifikat untuk setiap cabang spesialisasi.' : 'Admin memeriksa portofolio dan profil fotografer.'} Profil tampil di pencarian dan pesanan aktif setelah verifikasi selesai.</p>}
       {p.verification_status === 'verified' && p.slots?.[0] && (
         <p className="mt-4 text-[13px] text-muted">
           Tersedia {dayMonth(p.slots[0].date)} · {timeRange(p.slots[0].time, p.slots[0].duration)} WIB

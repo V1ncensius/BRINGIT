@@ -4,6 +4,8 @@ import { api } from './apiClient';
 export const providerService = {
   getProfile: () => api.get('/provider/me'),
   updateProfile: (payload) => api.put('/provider/me', payload),
+  uploadDocument: (formData) => api.upload('/provider/document', formData),
+  uploadVerificationFile: (formData) => api.upload('/provider/verification-files', formData),
   summary: () => api.get('/provider/summary'),
   bookings: (status) => api.get('/provider/bookings', { status }),
   respond: (id, action, force = false) => api.patch(`/provider/bookings/${id}`, { action, force }),

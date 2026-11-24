@@ -4,10 +4,12 @@ import { api } from './apiClient';
 export const paymentService = {
   plans: () => api.get('/subscription-plans'),
   mySubscription: () => api.get('/subscriptions/me'),
-  /** Membuat transaksi langganan, backend mengembalikan redirect_url payment gateway. */
-  checkoutSubscription: (plan_id, method) => api.post('/payments/checkout', { type: 'subscription', plan_id, method }),
+  /** Membuat transaksi Snap; Server Key tetap di backend. */
+  checkoutSubscription: (plan_id) => api.post('/payments/checkout', { type: 'subscription', plan_id }),
   get: (id) => api.get(`/payments/${id}`),
-  /** Hanya untuk mode mock: mensimulasikan callback payment gateway. */
+  refresh: (id) => api.get(`/payments/${id}/refresh`),
+  reopen: (id) => api.post(`/payments/${id}/reopen`),
+  /** Callback sandbox backend; endpoint hanya aktif saat payment_mode=sandbox. */
   simulate: (id, status) => api.post(`/payments/${id}/simulate`, { status }),
   commission: () => api.get('/settings/commission'),
 };

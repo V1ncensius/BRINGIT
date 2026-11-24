@@ -1,0 +1,60 @@
+<?php
+// Apply additive migrations once and record their checksums.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+foreach (glob(__DIR__ . '/../src/Core/*.php') as $file) require_once $file;
+
+$db = Database::pdo();
+$db->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
+    migration VARCHAR(120) PRIMARY KEY,
+    checksum CHAR(64) NOT NULL,
+    applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$migrationDir = dirname(__DIR__) . '/database/migrations';
+$files = glob($migrationDir . '/*.sql');
+sort($files, SORT_STRING);
+
+if (isset($argv[1]) && preg_match('/^--baseline=(\d{3})$/', $argv[1], $baseline)) {
+    $required = [
+        ['table' => 'users'], ['table' => 'teams'], ['table' => 'sport_categories'],
+        ['table' => 'provider_profiles'], ['table' => 'payments'], ['table' => 'content_reports'],
+        ['table' => 'match_reminders'],
+    ];
+    foreach ($required as $check) {
+        $exists = Database::one('SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?', [$check['table']]);
+        if (!$exists) { fwrite(STDERR, "Schema tidak lengkap: tabel {$check['table']} tidak ditemukan.\n"); exit(1); }
+    }
+    $gateway = Database::one("SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='payments' AND column_name='gateway'");
+    if ((int) $baseline[1] >= 5 && !$gateway) { fwrite(STDERR, "Schema pembayaran belum mencapai migration 005.\n"); exit(1); }
+    foreach ($files as $file) {
+        $name = basename($file, '.sql');
+        if ((int) substr($name, 0, 3) > (int) $baseline[1]) continue;
+        Database::run('INSERT INTO schema_migrations (migration,checksum) VALUES (?,?) ON DUPLICATE KEY UPDATE checksum=VALUES(checksum)', [$name, hash_file('sha256', $file)]);
+    }
+    fwrite(STDOUT, "Baseline migration sampai {$baseline[1]} dicatat.\n");
+    exit(0);
+}
+
+$applied = Database::all('SELECT migration,checksum FROM schema_migrations');
+$checksums = [];
+foreach ($applied as $row) $checksums[$row['migration']] = $row['checksum'];
+$count = 0;
+foreach ($files as $file) {
+    $name = basename($file, '.sql');
+    $checksum = hash_file('sha256', $file);
+    if (isset($checksums[$name])) {
+        if (!hash_equals($checksums[$name], $checksum)) { fwrite(STDERR, "Migration {$name} berubah setelah diterapkan; hentikan dan tinjau manual.\n"); exit(1); }
+        continue;
+    }
+    $sql = preg_replace('/^\s*--.*$/m', '', file_get_contents($file));
+    $statements = array_filter(array_map('trim', explode(';', $sql)));
+    try {
+        foreach ($statements as $statement) $db->exec($statement);
+        Database::run('INSERT INTO schema_migrations (migration,checksum) VALUES (?,?)', [$name,$checksum]);
+        fwrite(STDOUT, "Applied {$name}\n");
+        $count++;
+    } catch (Throwable $error) {
+        fwrite(STDERR, "Migration {$name} gagal: {$error->getMessage()}\n");
+        exit(1);
+    }
+}
+fwrite(STDOUT, $count ? "{$count} migration diterapkan.\n" : "Skema sudah mutakhir.\n");

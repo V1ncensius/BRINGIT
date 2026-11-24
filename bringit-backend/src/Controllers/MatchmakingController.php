@@ -16,7 +16,7 @@ class MatchmakingController
         if ($ids) {
             $ph = implode(',', array_fill(0, count($ids), '?'));
             $params = $ids;
-            $sql = "SELECT * FROM teams WHERE id IN ($ph) AND id <> ? AND verified = 1";
+            $sql = "SELECT * FROM teams WHERE id IN ($ph) AND id <> ? AND verified = 1 AND moderation_hidden = 0";
             $params[] = $mine['id'];
             if (!empty($q['city'])) { $sql .= ' AND city = ?'; $params[] = $q['city']; }
             if (!empty($q['level'])) { $sql .= ' AND level = ?'; $params[] = $q['level']; }
@@ -43,7 +43,7 @@ class MatchmakingController
     public static function detail($params)
     {
         Auth::require();
-        $t = Database::one('SELECT * FROM teams WHERE id = ?', [(int) $params['id']]);
+        $t = Database::one('SELECT * FROM teams WHERE id = ? AND moderation_hidden = 0', [(int) $params['id']]);
         if (!$t) Http::fail(404, 'Tim tidak ditemukan.');
         return P::teamCard($t);
     }
@@ -55,6 +55,8 @@ class MatchmakingController
         $b = Http::body();
         $target = Database::one('SELECT * FROM teams WHERE id = ?', [(int) ($b['to_team_id'] ?? 0)]);
         if (!$target) Http::fail(404, 'Tim lawan tidak ditemukan.');
+        if ((int) $target['id'] === (int) $mine['id']) Http::fail(422, 'Pilih tim lain sebagai lawan sparring.');
+        if (!(int) $target['verified'] || (int) ($target['moderation_hidden'] ?? 0)) Http::fail(404, 'Tim lawan tidak tersedia.');
         $sid = P::sportId($b['sport'] ?? null) ?: (int) $mine['primary_sport_id'];
         // FR-05: permintaan hanya untuk tim dengan cabang olahraga yang sama
         if (!in_array($sid, P::teamSports($mine['id']), true) || !in_array($sid, P::teamSports($target['id']), true)) {
@@ -63,11 +65,19 @@ class MatchmakingController
         if (empty($b['date']) || empty($b['time'])) {
             Http::fail(422, 'Tanggal dan waktu wajib diisi.', ['date' => empty($b['date']) ? 'Pilih tanggal.' : null]);
         }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $b['date']);
+        $time = is_string($b['time']) ? str_replace(':', '.', $b['time']) : '';
+        if (!$date || $date->format('Y-m-d') !== $b['date'] || !preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time)) {
+            Http::fail(422, 'Tanggal atau waktu tidak valid.', ['date' => 'Pilih tanggal dan waktu yang valid.']);
+        }
+        $duration = filter_var($b['duration'] ?? 60, FILTER_VALIDATE_INT);
+        if ($duration === false || $duration < 1 || $duration > 480) Http::fail(422, 'Durasi harus antara 1 dan 480 menit.');
         if (trim($b['location'] ?? '') === '' || mb_strlen(trim($b['location'])) < 4) {
             Http::fail(422, 'Lokasi belum jelas. Lengkapi nama lapangan.', ['location' => 'Lengkapi lokasi pertandingan.']);
         }
-        if (($b['date'] ?? '') < P::today()) {
-            Http::fail(422, 'Tanggal tidak boleh di masa lalu.', ['date' => 'Tanggal tidak boleh di masa lalu.']);
+        $requestedAt = DateTimeImmutable::createFromFormat('!Y-m-d H.i', $date->format('Y-m-d') . ' ' . $time);
+        if ($requestedAt < new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'))) {
+            Http::fail(422, 'Tanggal dan waktu tidak boleh di masa lalu.', ['date' => 'Pilih waktu mendatang.']);
         }
         $dup = Database::one(
             "SELECT id FROM opponent_requests WHERE from_team_id = ? AND to_team_id = ? AND status = 'pending'",
@@ -78,7 +88,7 @@ class MatchmakingController
         Database::run(
             'INSERT INTO opponent_requests (from_team_id, to_team_id, sport_category_id, proposed_date, proposed_time, duration, location, note)
              VALUES (?,?,?,?,?,?,?,?)',
-            [$mine['id'], $target['id'], $sid, $b['date'], $b['time'], (int) ($b['duration'] ?? 60), trim($b['location']), (string) ($b['note'] ?? '')]
+            [$mine['id'], $target['id'], $sid, $date->format('Y-m-d'), $time, $duration, trim($b['location']), (string) ($b['note'] ?? '')]
         );
         $id = Database::lastId();
         Notifier::toTeam($target['id'], "Undangan sparring baru dari {$mine['team_name']}.", '/tim/cari-lawan?tab=masuk');
@@ -118,6 +128,7 @@ class MatchmakingController
 
         if ($action === 'cancel') {
             if ((int) $r['from_team_id'] !== (int) $mine['id']) Http::fail(403, 'Tidak diizinkan.');
+            if ($r['status'] !== 'pending') Http::fail(409, 'Undangan tidak lagi menunggu tanggapan.');
             Database::run("UPDATE opponent_requests SET status = 'cancelled' WHERE id = ?", [$r['id']]);
             return ['message' => 'Undangan dibatalkan.'];
         }
@@ -161,6 +172,7 @@ class MatchmakingController
             'location' => $r['location'],
             'note' => $r['note'],
             'created_at' => $r['created_at'],
+            'expires_at' => (new DateTimeImmutable($r['created_at']))->modify('+' . WorkflowDeadlines::OPPONENT_REQUEST_DAYS . ' days')->format(DateTimeInterface::ATOM),
             'team' => $other ? P::teamCard($other, $r['sport_category_id']) : null,
         ];
     }

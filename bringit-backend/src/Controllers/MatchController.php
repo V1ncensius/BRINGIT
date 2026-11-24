@@ -8,6 +8,7 @@ class MatchController
         $mine = Auth::team();
         $m = Database::one('SELECT * FROM matches WHERE id = ?', [(int) $id]);
         if (!$m) Http::fail(404, 'Pertandingan tidak ditemukan.');
+        if (!empty($m['moderation_hidden'])) Http::fail(404, 'Pertandingan tidak tersedia.');
         if ((int) $m['team_a_id'] !== (int) $mine['id'] && (int) $m['team_b_id'] !== (int) $mine['id']) {
             Http::fail(403, 'Tidak diizinkan.');
         }
@@ -21,7 +22,7 @@ class MatchController
         $mine = Auth::team();
         $scope = $_GET['scope'] ?? 'active';
         $rows = Database::all(
-            'SELECT * FROM matches WHERE team_a_id = ? OR team_b_id = ?',
+            'SELECT * FROM matches WHERE (team_a_id = ? OR team_b_id = ?) AND moderation_hidden = 0',
             [$mine['id'], $mine['id']]
         );
         $history = ['final', 'cancelled'];
@@ -77,13 +78,23 @@ class MatchController
             Http::fail(409, 'Jadwal tidak bisa diubah pada status ini.');
         }
         if (empty($b['date']) || empty($b['time'])) Http::fail(422, 'Tanggal dan waktu wajib diisi.');
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $b['date']);
+        $time = is_string($b['time']) ? str_replace(':', '.', $b['time']) : '';
+        $proposedAt = $date ? DateTimeImmutable::createFromFormat('!Y-m-d H.i', $date->format('Y-m-d') . ' ' . $time) : false;
+        if (!$date || $date->format('Y-m-d') !== $b['date'] || !$proposedAt || $proposedAt < new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'))
+            || !preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time)) {
+            Http::fail(422, 'Tanggal dan waktu usulan harus valid dan tidak di masa lalu.');
+        }
         if (trim($b['location'] ?? '') === '' || mb_strlen(trim($b['location'])) < 4) {
             Http::fail(422, 'Lokasi belum jelas. Lengkapi nama lapangan.', ['location' => 'Lengkapi lokasi pertandingan.']);
         }
+        if (mb_strlen(trim($b['location'])) > 200) Http::fail(422, 'Lokasi maksimal 200 karakter.');
+        $duration = filter_var($b['duration'] ?? $m['duration'], FILTER_VALIDATE_INT);
+        if ($duration === false || $duration < 1 || $duration > 480) Http::fail(422, 'Durasi harus antara 1 dan 480 menit.');
         Database::run(
             "UPDATE matches SET status='proposed', proposal_by_team_id=?, proposal_date=?, proposal_time=?,
              proposal_duration=?, proposal_location=?, proposal_note=?, proposal_created_at=NOW() WHERE id=?",
-            [$mine['id'], $b['date'], $b['time'], (int) ($b['duration'] ?? $m['duration']), trim($b['location']), (string) ($b['note'] ?? ''), $m['id']]
+            [$mine['id'], $date->format('Y-m-d'), $time, $duration, trim($b['location']), (string) ($b['note'] ?? ''), $m['id']]
         );
         Notifier::toTeam($oppId, "{$mine['team_name']} mengajukan jadwal alternatif.", '/tim/pertandingan');
         return ['message' => 'Usulan jadwal baru terkirim ke lawan.'];
@@ -110,8 +121,8 @@ class MatchController
             Http::fail(409, 'Hasil hanya bisa diinput untuk pertandingan terjadwal.');
         }
         $b = Http::body();
-        $mineScore = is_numeric($b['my_score'] ?? null) ? (int) $b['my_score'] : null;
-        $oppScore = is_numeric($b['opponent_score'] ?? null) ? (int) $b['opponent_score'] : null;
+        $mineScore = filter_var($b['my_score'] ?? null, FILTER_VALIDATE_INT);
+        $oppScore = filter_var($b['opponent_score'] ?? null, FILTER_VALIDATE_INT);
         if ($mineScore === null || $oppScore === null || $mineScore < 0 || $oppScore < 0
             || (string) ($b['my_score'] ?? '') === '' || (string) ($b['opponent_score'] ?? '') === '') {
             Http::fail(422, 'Skor harus bilangan bulat dan tidak negatif.', ['score' => 'Skor tidak valid.']);
@@ -153,6 +164,7 @@ class MatchController
     {
         Auth::require();
         [$mine, $m, $oppId] = self::load($params['id']);
+        if ($m['status'] !== 'result_pending') Http::fail(409, 'Hasil pertandingan ini tidak lagi menunggu konfirmasi.');
         $res = P::getResult($m['id']);
         if (!$res || ($res['report_a_score_a'] === null && $res['report_b_score_a'] === null)) {
             Http::fail(409, 'Belum ada hasil yang dilaporkan. Input skor terlebih dahulu.');
@@ -172,6 +184,7 @@ class MatchController
         if ($res['confirmed_by_a'] && $res['confirmed_by_b']) {
             Database::run("UPDATE match_results SET status='final' WHERE match_id=?", [$m['id']]);
             Database::run("UPDATE matches SET status='final' WHERE id=?", [$m['id']]);
+            CommerceController::applyElo($m['id']);
             $a = Database::one('SELECT team_name FROM teams WHERE id=?', [$m['team_a_id']]);
             $b = Database::one('SELECT team_name FROM teams WHERE id=?', [$m['team_b_id']]);
             $label = "{$a['team_name']} {$res['score_a']}–{$res['score_b']} {$b['team_name']}";

@@ -75,13 +75,15 @@ class P
     {
         if (!$u) return null;
         $team = Database::one('SELECT id, team_name, city FROM teams WHERE user_id = ?', [$u['id']]);
+        $provider = Database::one('SELECT id,city FROM provider_profiles WHERE user_id = ?', [$u['id']]);
+        $premium = $team ? Database::one("SELECT id FROM subscriptions WHERE team_id=? AND status='active' AND end_date>=CURDATE() LIMIT 1", [$team['id']]) : null;
         unset($u['password']);
         $u['id'] = (int) $u['id'];
         $u['team_id'] = $team ? (int) $team['id'] : null;
         $u['team_name'] = $team ? $team['team_name'] : null;
-        $u['city'] = $team ? $team['city'] : null;
-        $u['provider_id'] = null;
-        $u['is_premium'] = false; // Premium dikerjakan di progres berikutnya
+        $u['city'] = $team ? $team['city'] : ($provider ? $provider['city'] : null);
+        $u['provider_id'] = $provider ? (int) $provider['id'] : null;
+        $u['is_premium'] = (bool) $premium;
         return $u;
     }
 
@@ -157,9 +159,14 @@ class P
                 'reports_match' => (bool) ($ra && $rb && $ra['score_a'] === $rb['score_a'] && $ra['score_b'] === $rb['score_b']),
                 'i_confirmed' => (bool) ($iAmA ? $res['confirmed_by_a'] : $res['confirmed_by_b']),
                 'opponent_confirmed' => (bool) ($iAmA ? $res['confirmed_by_b'] : $res['confirmed_by_a']),
-                'elo_delta' => null, // ELO dihitung di progres berikutnya
+                'elo_delta' => (int) (Database::one('SELECT delta FROM elo_history WHERE team_id = ? AND match_id = ?', [$myTeamId, $m['id']])['delta'] ?? 0),
                 'outcome' => $outcome,
             ];
+            $reportedTimes = array_values(array_filter([$res['report_a_at'], $res['report_b_at']]));
+            if ($res['status'] === 'pending' && $reportedTimes) {
+                sort($reportedTimes);
+                $result['confirmation_expires_at'] = (new DateTimeImmutable($reportedTimes[0], new DateTimeZone('Asia/Jakarta')))->modify('+' . WorkflowDeadlines::RESULT_CONFIRMATION_HOURS . ' hours')->format(DateTimeInterface::ATOM);
+            }
         }
         $proposal = null;
         if ($m['proposal_by_team_id'] !== null) {

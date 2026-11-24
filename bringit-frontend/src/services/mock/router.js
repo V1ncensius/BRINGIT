@@ -788,6 +788,15 @@ on('GET', '/provider/earnings', ({ user, query }) => {
 const adminOnly = (user) => {
   if (user.role !== 'admin') fail(403, 'Khusus admin.');
 };
+on('POST', '/reports', ({ user, body }) => {
+  const t = myTeam(user);
+  if (!body.title?.trim() || !body.reason?.trim() || !body.excerpt?.trim()) fail(422, 'Judul, alasan, dan detail laporan wajib diisi.');
+  const report = { id: nextId(), code: `MD-${nextId()}`, title: body.title.trim(), reason: body.reason.trim(), excerpt: body.excerpt.trim(), reporter: t.team_name, priority: 'normal', status: 'open', target_type: body.target_type || 'content', target_id: Number(body.target_id) || null, created_at: nowISO() };
+  D().reports.unshift(report);
+  D().users.filter((u) => u.role === 'admin').forEach((a) => notify(a.id, `Laporan baru ${report.code} dari ${t.team_name}.`, '/admin/moderasi'));
+  save();
+  return { message: 'Laporan dikirim ke admin untuk ditinjau.', code: report.code };
+});
 on('GET', '/admin/summary', ({ user }) => {
   adminOnly(user);
   const pending = D().users.filter((u) => u.status === 'pending');
@@ -927,6 +936,41 @@ on('POST', '/notifications/read-all', ({ user }) => {
 
 /* ------------------------------------------------------------------ dispatcher */
 const PUBLIC = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/resend-verification', '/sports'];
+
+on('GET', '/privacy/requests', ({ user }) => (D().privacyRequests || []).filter((r) => r.user_id === user.id).map(({ user_id, ...r }) => r));
+on('POST', '/privacy/requests', ({ user, body }) => {
+  if (!['export', 'deletion'].includes(body.request_type)) fail(422, 'Jenis permintaan privasi tidak dikenal.');
+  if (body.request_type === 'deletion' && body.password !== user.password) fail(422, 'Kata sandi tidak sesuai.', { password: 'Konfirmasi identitas gagal.' });
+  D().privacyRequests ||= [];
+  const prior = D().privacyRequests.find((r) => r.user_id === user.id && r.request_type === body.request_type && ['received', 'reviewing'].includes(r.status));
+  if (prior) return { message: 'Permintaan serupa masih diproses.', request: prior };
+  const item = { code: `PR-${nextId()}`, user_id: user.id, request_type: body.request_type, status: body.request_type === 'export' ? 'completed' : 'received', requested_at: nowISO(), updated_at: nowISO(), completed_at: body.request_type === 'export' ? nowISO() : null };
+  D().privacyRequests.unshift(item);
+  save();
+  const { user_id, ...request } = item;
+  return { message: body.request_type === 'export' ? 'Permintaan ekspor siap diunduh.' : 'Permintaan penghapusan diterima untuk ditinjau.', request };
+});
+on('GET', '/privacy/export', ({ user }) => {
+  const data = { generated_at: nowISO(), format: 'bringit-personal-data-v1', account: { name: user.name, email: user.email, phone: user.phone, role: user.role, status: user.status, created_at: user.created_at }, notifications: D().notifications.filter((n) => n.user_id === user.id).map(({ id, user_id, ...n }) => n) };
+  if (user.role === 'team') {
+    const team = teamOfUser(user.id);
+    data.team = team || null;
+    if (team) {
+      data.sports = team.sports || [];
+      data.ratings = D().eloRatings.filter((e) => e.team_id === team.id);
+      data.bookings = D().bookings.filter((b) => b.team_id === team.id);
+      data.reviews = D().reviews.filter((r) => r.team_id === team.id);
+    }
+  } else if (['referee', 'photographer'].includes(user.role)) {
+    const provider = providerOfUser(user.id);
+    data.provider = provider || null;
+    if (provider) {
+      data.bookings = D().bookings.filter((b) => b.provider_id === provider.id);
+      data.reviews = D().reviews.filter((r) => r.provider_id === provider.id);
+    }
+  }
+  return data;
+});
 
 export async function mockRequest(method, url, body, token) {
   await wait(LATENCY);

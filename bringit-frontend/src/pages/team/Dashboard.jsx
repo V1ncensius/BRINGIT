@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { teamService } from '../../services/teamService';
 import { matchService } from '../../services/matchService';
-import { IS_PROGRESS30 } from '../../config/features';
+import { IS_LIMITED_SCOPE } from '../../config/features';
 import { dateDay, dateDayShort, dateShort, dayMonth, num, timeRange, todayISO } from '../../lib/format';
 
 const STATUS_BADGE = {
@@ -167,7 +167,7 @@ export default function TeamDashboard() {
                 </Link>
               </li>
             )}
-            {next && !IS_PROGRESS30 && (
+            {next && !IS_LIMITED_SCOPE && (
               <li>
                 <p className="font-semibold text-white">Lengkapi laga dengan wasit</p>
                 <p className="mt-1.5 text-[15px] text-muted">
@@ -178,7 +178,7 @@ export default function TeamDashboard() {
                 </Link>
               </li>
             )}
-            {!IS_PROGRESS30 && t && !t.is_premium ? (
+            {!IS_LIMITED_SCOPE && t && !t.is_premium ? (
               <li>
                 <p className="font-semibold text-white">Premium belum aktif</p>
                 <p className="mt-1.5 text-[15px] text-muted">Aktifkan untuk mencatat progres ELO baru.</p>
@@ -246,7 +246,7 @@ export default function TeamDashboard() {
         )}
       </section>
 
-      {!IS_PROGRESS30 && (
+      {!IS_LIMITED_SCOPE && (
       <div className="mt-6 grid grid-cols-2 gap-4 lg:hidden">
         <Link to="/tim/premium" className="btn-secondary btn-lg">Premium &amp; ELO</Link>
         <Link to="/tim/jasa" className="btn-secondary btn-lg">Jasa olahraga</Link>

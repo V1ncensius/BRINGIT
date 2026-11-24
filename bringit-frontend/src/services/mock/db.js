@@ -230,6 +230,7 @@ function seed() {
     users, teams, sports, eloRatings, eloHistory, records, opponentRequests, matches, matchResults, disputes,
     providers, slots, bookings, reviews, plans, subscriptions, payments, reports, notifications,
     settings: { provider_commission: 10, team_fee: 5 },
+    privacyRequests: [],
     seq: 2000,
   };
 }

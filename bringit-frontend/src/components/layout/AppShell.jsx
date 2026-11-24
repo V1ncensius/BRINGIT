@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, CircleHelp, LogOut, Menu, X } from 'lucide-react';
+import { ArrowRight, CircleHelp, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import Logo from '../ui/Logo';
 import Avatar from '../ui/Avatar';
 import NotificationBell from './NotificationBell';
 import ErrorBoundary from '../ErrorBoundary';
 import { useAuth } from '../../context/AuthContext';
 import { navFor } from '../../config/navigation';
-import { IS_PROGRESS30, filterNavItems } from '../../config/features';
+import { IS_LIMITED_SCOPE, filterNavItems } from '../../config/features';
 import { cx } from '../../lib/format';
 
 function identity(user) {
@@ -53,9 +53,8 @@ function PremiumPromo() {
 export default function AppShell() {
   const { user, logout } = useAuth();
   const base = navFor(user.role);
-  // Mode progres 30%: menu tim hanya berisi alur inti (panduan 6.3).
-  const nav = user.role === 'team' && IS_PROGRESS30
-    ? { ...base, items: filterNavItems(base.items) }
+  const nav = IS_LIMITED_SCOPE
+    ? { ...base, items: filterNavItems(base.items, user.role) }
     : base;
   const id = identity(user);
   const loc = useLocation();
@@ -64,11 +63,13 @@ export default function AppShell() {
 
   useEffect(() => setDrawer(false), [loc.pathname]);
 
-  const current =
-    nav.items.find((i) => (i.end ? loc.pathname === i.to : loc.pathname.startsWith(i.to))) ||
-    nav.items.find((i) => loc.pathname === i.to) ||
-    nav.items[0];
-  const showPromo = user.role === 'team' && !user.is_premium && !IS_PROGRESS30;
+  const current = loc.pathname === '/akun/privasi'
+    ? { label: 'Privasi & data' }
+    : loc.pathname === '/akun/hapus-data'
+      ? { label: 'Hapus akun & data' }
+      : nav.items.find((i) => (i.end ? loc.pathname === i.to : loc.pathname.startsWith(i.to))) ||
+        nav.items.find((i) => loc.pathname === i.to) || nav.items[0];
+  const showPromo = user.role === 'team' && !user.is_premium && !IS_LIMITED_SCOPE;
 
   const doLogout = () => {
     logout();
@@ -91,6 +92,7 @@ export default function AppShell() {
           <a href="mailto:bantuan@bringit.id" className="flex items-center gap-3 px-0 py-2 text-[15px] text-zinc-300 hover:text-white">
             <CircleHelp size={19} strokeWidth={1.8} /> Bantuan
           </a>
+          <Link to="/akun/privasi" className="flex items-center gap-3 px-0 py-2 text-[15px] text-zinc-300 hover:text-white"><ShieldCheck size={19} strokeWidth={1.8} /> Privasi & data</Link>
           <div className="divider my-4" />
           <div className="flex items-center gap-3">
             <Avatar initials={id.initials} name={id.name} size="sm" />
@@ -146,6 +148,8 @@ export default function AppShell() {
           </p>
           <p className="mt-3">
             <a href="mailto:bantuan@bringit.id" className="hover:text-white">Bantuan</a>
+            <span className="mx-2">·</span>
+            <Link to="/akun/privasi" className="hover:text-white">Privasi & data</Link>
             <span className="mx-2">·</span>
             <button onClick={doLogout} className="hover:text-white">Keluar</button>
           </p>

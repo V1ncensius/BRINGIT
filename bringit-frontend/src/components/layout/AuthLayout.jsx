@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import Logo from '../ui/Logo';
 
@@ -71,8 +71,8 @@ export default function AuthLayout() {
         <footer className="flex flex-col gap-2 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Bringit</p>
           <p>
-            <a href="#privasi" className="hover:text-white">Privasi</a> <span className="mx-1">·</span>{' '}
-            <a href="#ketentuan" className="hover:text-white">Ketentuan</a> <span className="mx-1">·</span>{' '}
+            <Link to="/privasi" className="hover:text-white">Privasi</Link> <span className="mx-1">·</span>{' '}
+            <Link to="/ketentuan" className="hover:text-white">Ketentuan</Link> <span className="mx-1">·</span>{' '}
             <a href="mailto:bantuan@bringit.id" className="hover:text-white">Bantuan</a>
           </p>
         </footer>

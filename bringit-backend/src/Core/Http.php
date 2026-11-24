@@ -23,6 +23,7 @@ class Http
         $raw = file_get_contents('php://input');
         if (!$raw) return [];
         $data = json_decode($raw, true);
-        return is_array($data) ? $data : [];
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) self::fail(400, 'Format JSON request tidak valid.');
+        return $data;
     }
 }

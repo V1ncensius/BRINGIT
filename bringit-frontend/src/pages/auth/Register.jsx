@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, Check, ShieldCheck, Users } from 'lucide-react';
 import { Input, Select } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { CITIES } from '../../config/constants';
 import { IS_PROGRESS30 } from '../../config/features';
 import { cx } from '../../lib/format';
+import { authService } from '../../services/authService';
 
 const ROLES = [
   { value: 'team', label: 'Tim', desc: 'Cari lawan', icon: Users, cta: 'Buat akun tim' },
@@ -21,12 +22,12 @@ const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export default function Register() {
   const { register } = useAuth();
   const toast = useToast();
-  const nav = useNavigate();
   const VISIBLE_ROLES = IS_PROGRESS30 ? ROLES.filter((r) => r.value === 'team') : ROLES;
   const [role, setRole] = useState('team');
   const [form, setForm] = useState({ name: '', team_name: '', email: '', phone: '', city: 'Bandung', password: '', confirm: '', agree: false });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const current = ROLES.find((r) => r.value === role);
 
@@ -44,21 +45,43 @@ export default function Register() {
 
   const submit = async (ev) => {
     ev.preventDefault();
-    const e = validate();
-    setErrors(e);
-    if (Object.keys(e).length) return;
+    const validation = validate();
+    setErrors(validation);
+    if (Object.keys(validation).length) return;
     setBusy(true);
     try {
-      const res = await register({ role, name: form.name, team_name: form.team_name, email: form.email, phone: form.phone, city: form.city, password: form.password });
-      toast(role === 'team' ? res.message : 'Pendaftaran terkirim. Lengkapi profil jasa — admin akan memverifikasi akun Anda.', 'success');
-      nav(role === 'team' ? '/tim/profil' : '/penyedia/profil', { replace: true });
+      await register({ role, name: form.name, team_name: form.team_name, email: form.email, phone: form.phone, city: form.city, password: form.password });
+      setSubmittedEmail(form.email);
+      toast('Pendaftaran berhasil. Verifikasi email untuk melanjutkan.', 'success');
     } catch (err) {
       setErrors(err.errors || {});
       toast(err.message, 'error');
+      if (err.status === 503) setSubmittedEmail(form.email);
     } finally {
       setBusy(false);
     }
   };
+
+  const resend = async () => {
+    try {
+      const response = await authService.resendVerification(submittedEmail);
+      toast(response.message, 'info');
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  };
+
+  if (submittedEmail) {
+    return (
+      <section className="py-10">
+        <p className="eyebrow">Satu langkah lagi</p>
+        <h1 className="mt-3 text-3xl font-bold text-white">Verifikasi email</h1>
+        <p className="mt-4 text-sm leading-6 text-muted">Kami mengirim tautan verifikasi ke <strong className="text-white">{submittedEmail}</strong>. Setelah email terverifikasi, admin akan meninjau akun Anda sesuai SRS.</p>
+        <Button onClick={resend} className="mt-6 w-full">Kirim ulang tautan</Button>
+        <p className="mt-6 text-sm text-muted">Sudah verifikasi email? <Link to="/masuk" className="font-semibold text-brand hover:underline">Masuk</Link></p>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -110,14 +133,16 @@ export default function Register() {
             <input type="checkbox" checked={form.agree} onChange={set('agree')} className="peer absolute inset-0 cursor-pointer appearance-none rounded border border-ink-500 bg-ink-900 checked:border-brand checked:bg-brand" />
             <Check size={14} strokeWidth={3} className="pointer-events-none relative hidden text-ink-950 peer-checked:block" />
           </span>
-          Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi Bringit.
+          <span>Saya menyetujui <Link to="/ketentuan" onClick={(event) => event.stopPropagation()} className="text-brand underline">Ketentuan Layanan</Link> dan <Link to="/privasi" onClick={(event) => event.stopPropagation()} className="text-brand underline">Kebijakan Privasi</Link> Bringit.</span>
         </label>
         {errors.agree && <p className="field-error">{errors.agree}</p>}
 
         <Button type="submit" loading={busy} size="lg" className="mt-7 w-full">
           {current.cta}
         </Button>
-        <p className="mt-4 text-[13px] text-muted">{IS_PROGRESS30 ? 'Akun tim langsung aktif setelah daftar.' : 'Akun diverifikasi melalui email. Wasit & fotografer melengkapi profil jasa setelah mendaftar.'}</p>
+        <p className="mt-4 text-[13px] text-muted">
+          Email harus diverifikasi terlebih dahulu. Setelah itu admin akan meninjau akun Anda.
+        </p>
       </form>
 
       <p className="mt-7 text-[15px] text-muted">
