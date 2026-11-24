@@ -147,16 +147,18 @@ class TeamController
         foreach ($rows as $i => $r) {
             if ($r['id'] === (int) $mine['id']) { $rank = $i + 1; break; }
         }
+        $history = Database::all('SELECT delta FROM elo_history WHERE team_id=? AND sport_category_id=? ORDER BY created_at DESC,id DESC LIMIT 1', [$mine['id'], $sid]);
+        $premium = Database::one("SELECT id FROM subscriptions WHERE team_id=? AND status='active' AND end_date>=CURDATE() LIMIT 1", [$mine['id']]);
         return [
             'sport' => P::sportName($sid),
             'played' => $w + $d + $l,
             'wins' => $w, 'draws' => $d, 'losses' => $l,
             'elo' => P::elo($mine['id'], $sid),
-            'elo_last_delta' => 0,
+            'elo_last_delta' => (int) ($history[0]['delta'] ?? 0),
             'rank' => $rank,
             'total_teams' => count($rows),
             'city' => $mine['city'],
-            'is_premium' => false,
+            'is_premium' => (bool) $premium,
         ];
     }
 

@@ -14,9 +14,10 @@ import { useToast } from '../../context/ToastContext';
 import { matchService } from '../../services/matchService';
 import { matchmakingService } from '../../services/matchmakingService';
 import { TIME_SLOTS } from '../../config/constants';
-import { IS_PROGRESS30 } from '../../config/features';
+import { IS_LIMITED_SCOPE } from '../../config/features';
 import { dateDay, dateShort, dayMonth, timeRange, todayISO } from '../../lib/format';
 import { Invitations } from './FindOpponent';
+import DeadlineCountdown from '../../components/ui/DeadlineCountdown';
 
 const isPast = (m) => new Date(`${m.match_date}T${m.time.replace('.', ':')}:00`).getTime() + m.duration * 6e4 <= Date.now();
 
@@ -111,6 +112,7 @@ function ScheduleCard({ match, team, onChange }) {
           <span>{fromOpp ? `Usulan diterima ${dayMonth(p.created_at)} · Konfirmasi sebelum ${p.deadline}.` : 'Usulan Anda terkirim. Menunggu persetujuan lawan.'}</span>
         </div>
       )}
+      <Link to={`/tim/laporkan?type=match&id=${match.id}`} state={{ targetTitle: `Pertandingan ${match.code}`, targetMeta: `${match.team_a.name} vs ${match.team_b.name} · ${match.sport} · ${dateDay(date)}`, targetExcerpt: location }} className="mt-3 inline-block text-sm text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan pertandingan</Link>
       <div className="mt-4">
         <Detail label="Tanggal" value={dateDay(date)} />
         <Detail label="Waktu" value={`${timeRange(time, p?.duration || match.duration)} WIB`} />
@@ -130,7 +132,7 @@ function ScheduleCard({ match, team, onChange }) {
       )}
       {match.status === 'scheduled' && (
         <div className="mt-5 flex flex-wrap gap-3">
-          {!IS_PROGRESS30 && <Link to={`/tim/jasa?match=${match.id}`} className="btn-primary">Pesan wasit / fotografer</Link>}
+          {!IS_LIMITED_SCOPE && <Link to={`/tim/jasa?match=${match.id}`} className="btn-primary">Pesan wasit / fotografer</Link>}
           <button onClick={() => setShowAlt((s) => !s)} className="btn-secondary">Ajukan perubahan</button>
           <Button variant="ghost" onClick={cancel} loading={busy === 'no'}>Batalkan</Button>
         </div>
@@ -204,6 +206,7 @@ function ResultCard({ match, team, onChange }) {
       <p className="mt-4 text-[15px] text-muted">
         {match.sport} · {match.location} · Pertandingan selesai
       </p>
+      <Link to={`/tim/laporkan?type=match&id=${match.id}`} state={{ targetTitle: `Pertandingan ${match.code}`, targetMeta: `${match.team_a.name} vs ${match.team_b.name} · ${match.sport} · ${dateShort(match.match_date)}`, targetExcerpt: match.location }} className="mt-3 inline-block text-sm text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan pertandingan</Link>
 
       {match.status === 'disputed' ? (
         <div className="notice mt-5">
@@ -245,6 +248,7 @@ function ResultCard({ match, team, onChange }) {
               <span>{match.opponent.name} sudah mengonfirmasi. Selesaikan konfirmasi tim Anda.</span>
             </div>
           )}
+          {r?.confirmation_expires_at && <div className="mt-3"><DeadlineCountdown at={r.confirmation_expires_at} label={mismatch ? 'Batas sebelum sengketa otomatis' : 'Finalisasi hasil otomatis'} /></div>}
           {mismatch && (
             <div className="mt-4 flex items-start gap-3 rounded-md bg-danger-soft px-4 py-3 text-[15px] text-danger">
               <Info size={18} className="mt-0.5 shrink-0" />
@@ -259,7 +263,7 @@ function ResultCard({ match, team, onChange }) {
               Laporkan selisih
             </Button>
           </div>
-          <p className="mt-4 text-[13px] text-muted">Hasil resmi setelah kedua tim setuju. ELO baru dihitung jika Premium aktif.</p>
+          <p className="mt-4 text-[13px] text-muted">Hasil resmi setelah konfirmasi kedua tim. Jika laporan tunggal tidak disanggah dalam 48 jam, hasil dikunci otomatis; skor berbeda diteruskan ke admin. ELO dihitung jika Premium aktif.</p>
         </>
       )}
 
@@ -286,11 +290,16 @@ function HistoryTable({ rows }) {
   if (!rows.length) return <p className="py-6 text-center text-muted">Belum ada riwayat pertandingan.</p>;
   const resultText = (m) => {
     if (m.status === 'cancelled') return 'Dibatalkan';
+    if (!m.result) return 'Hasil belum tersedia';
     const my = m.i_am_a ? m.result.score_a : m.result.score_b;
     const op = m.i_am_a ? m.result.score_b : m.result.score_a;
     return `${my}–${op} · ${m.result.outcome}`;
   };
-  const statusText = (m) => (m.status === 'cancelled' ? 'Dibatalkan' : `Terkonfirmasi${m.result?.elo_delta != null ? ` · ${m.result.elo_delta >= 0 ? '+' : ''}${m.result.elo_delta} ELO` : ''}`);
+  const statusText = (m) => {
+    if (m.status === 'cancelled') return 'Dibatalkan';
+    if (!m.result) return 'Hasil tidak tercatat';
+    return `Terkonfirmasi${m.result.elo_delta != null ? ` · ${m.result.elo_delta >= 0 ? '+' : ''}${m.result.elo_delta} ELO` : ''}`;
+  };
   return (
     <>
       <div className="table-wrap hidden sm:block">

@@ -1,14 +1,16 @@
-import { lazy, Suspense } from 'react';
+﻿import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { ROLE_HOME } from './config/constants';
-import { IS_PROGRESS30 } from './config/features';
+import { IS_LIMITED_SCOPE, IS_PROGRESS30, IS_PROGRESS50 } from './config/features';
 import ProtectedRoute, { GuestRoute } from './components/routing/ProtectedRoute';
 import AuthLayout from './components/layout/AuthLayout';
 import AppShell from './components/layout/AppShell';
 import { LoadingBlock } from './components/ui/States';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import VerifyEmail from './pages/auth/VerifyEmail';
+import ResetPassword from './pages/auth/ResetPassword';
 import NotFound from './pages/NotFound';
 
 // Halaman per peran dimuat terpisah (code splitting) agar bundle awal ringan.
@@ -17,7 +19,12 @@ const TeamProfile = lazy(() => import('./pages/team/TeamProfile'));
 const FindOpponent = lazy(() => import('./pages/team/FindOpponent'));
 const Matches = lazy(() => import('./pages/team/Matches'));
 const PremiumElo = lazy(() => import('./pages/team/PremiumElo'));
+const PaymentFinish = lazy(() => import('./pages/team/PaymentFinish'));
 const Services = lazy(() => import('./pages/team/Services'));
+const ReportContent = lazy(() => import('./pages/team/ReportContent'));
+const PrivacyCenter = lazy(() => import('./pages/privacy/PrivacyCenter'));
+const DeleteAccount = lazy(() => import('./pages/privacy/DeleteAccount'));
+const LegalPage = lazy(() => import('./pages/legal/LegalPage'));
 const ProviderDashboard = lazy(() => import('./pages/provider/ProviderDashboard'));
 const ProviderProfile = lazy(() => import('./pages/provider/ProviderProfile'));
 const ProviderSchedule = lazy(() => import('./pages/provider/ProviderSchedule'));
@@ -43,11 +50,22 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/privasi" element={page(<LegalPage type="privacy" />)} />
+      <Route path="/ketentuan" element={page(<LegalPage type="terms" />)} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/akun" element={<AppShell />}>
+          <Route path="privasi" element={page(<PrivacyCenter />)} />
+          <Route path="hapus-data" element={page(<DeleteAccount />)} />
+        </Route>
+      </Route>
 
       <Route element={<GuestRoute />}>
         <Route element={<AuthLayout />}>
           <Route path="/masuk" element={<Login />} />
           <Route path="/daftar" element={<Register />} />
+          <Route path="/verifikasi-email" element={<VerifyEmail />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Route>
       </Route>
 
@@ -57,17 +75,44 @@ export default function App() {
           <Route path="profil" element={page(<TeamProfile />)} />
           <Route path="cari-lawan" element={page(<FindOpponent />)} />
           <Route path="pertandingan" element={page(<Matches />)} />
-          <Route path="premium" element={IS_PROGRESS30 ? <NotFound /> : page(<PremiumElo />)} />
-          <Route path="jasa" element={IS_PROGRESS30 ? <NotFound /> : page(<Services />)} />
+          <Route path="premium" element={IS_LIMITED_SCOPE ? <NotFound /> : page(<PremiumElo />)} />
+          <Route path="jasa" element={IS_LIMITED_SCOPE ? <NotFound /> : page(<Services />)} />
+          <Route path="laporkan" element={page(<ReportContent />)} />
+          <Route path="payment/finish" element={page(<PaymentFinish />)} />
         </Route>
       </Route>
 
-      {IS_PROGRESS30 ? (
+      {IS_PROGRESS30 && (
         <>
           <Route path="/penyedia/*" element={<NotFound />} />
           <Route path="/admin/*" element={<NotFound />} />
         </>
-      ) : (
+      )}
+
+      {IS_PROGRESS50 && (
+        <Route element={<ProtectedRoute roles={['referee', 'photographer']} />}>
+          <Route path="/penyedia" element={<AppShell />}>
+            <Route index element={<Navigate to="/penyedia/profil" replace />} />
+            <Route path="profil" element={page(<ProviderProfile />)} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
+      )}
+
+      {!IS_PROGRESS30 && (
+      <Route element={<ProtectedRoute roles={['admin']} />}>
+        <Route path="/admin" element={<AppShell />}>
+          <Route index element={page(<AdminDashboard />)} />
+          <Route path="verifikasi" element={page(<AdminVerification />)} />
+          <Route path="moderasi" element={page(<AdminModeration />)} />
+          <Route path="paket" element={page(<AdminPlans />)} />
+          <Route path="cabang" element={page(<AdminSports />)} />
+          <Route path="transaksi" element={page(<AdminTransactions />)} />
+        </Route>
+      </Route>
+      )}
+
+      {!IS_LIMITED_SCOPE && (
       <>
       <Route element={<ProtectedRoute roles={['referee', 'photographer']} />}>
         <Route path="/penyedia" element={<AppShell />}>
@@ -79,16 +124,6 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route element={<ProtectedRoute roles={['admin']} />}>
-        <Route path="/admin" element={<AppShell />}>
-          <Route index element={page(<AdminDashboard />)} />
-          <Route path="verifikasi" element={page(<AdminVerification />)} />
-          <Route path="moderasi" element={page(<AdminModeration />)} />
-          <Route path="paket" element={page(<AdminPlans />)} />
-          <Route path="cabang" element={page(<AdminSports />)} />
-          <Route path="transaksi" element={page(<AdminTransactions />)} />
-        </Route>
-      </Route>
       </>
       )}
 

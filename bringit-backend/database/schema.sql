@@ -6,6 +6,17 @@
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
 
+-- Drop extension tables first so this reset remains safe after migrations 001/002.
+DROP TABLE IF EXISTS service_reviews;
+DROP TABLE IF EXISTS provider_slots;
+DROP TABLE IF EXISTS service_bookings;
+DROP TABLE IF EXISTS subscriptions;
+DROP TABLE IF EXISTS elo_history;
+DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS subscription_plans;
+DROP TABLE IF EXISTS content_reports;
+DROP TABLE IF EXISTS app_settings;
+DROP TABLE IF EXISTS provider_profiles;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS disputes;
 DROP TABLE IF EXISTS match_results;
@@ -57,7 +68,7 @@ CREATE TABLE teams (
     players INT NOT NULL DEFAULT 0,
     venue VARCHAR(150) NOT NULL DEFAULT '',
     schedule VARCHAR(150) NOT NULL DEFAULT '',
-    about TEXT NOT NULL DEFAULT '',
+    about TEXT NOT NULL DEFAULT (''),
     primary_sport_id INT UNSIGNED NOT NULL DEFAULT 1,
     verified TINYINT(1) NOT NULL DEFAULT 1,
     joined DATE NOT NULL,

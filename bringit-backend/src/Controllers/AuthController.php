@@ -1,102 +1,218 @@
 <?php
-// Auth — UC-01 daftar, UC-02 login (FR-01). Kata sandi memakai bcrypt (NFR-04).
+// Registrasi, verifikasi email, autentikasi, dan pemulihan akun (UC-01/02).
 class AuthController
 {
+    private static function validPassword($value)
+    {
+        return is_string($value) && preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $value);
+    }
+
+    private static function issueToken($userId, $purpose, $hours)
+    {
+        $token = bin2hex(random_bytes(32));
+        Database::run(
+            'INSERT INTO auth_tokens (user_id,purpose,token_hash,expires_at,created_at,used_at) VALUES (?,?,?,?,NOW(),NULL)
+             ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at),created_at=NOW(),used_at=NULL',
+            [(int) $userId, $purpose, hash('sha256', $token), date('Y-m-d H:i:s', time() + $hours * 3600)]
+        );
+        Database::run('INSERT INTO auth_token_requests (user_id,purpose,requested_at) VALUES (?,?,NOW())', [(int) $userId,$purpose]);
+        return $token;
+    }
+
+    private static function tokenLimitReached($userId, $purpose)
+    {
+        return (int) (Database::one(
+            'SELECT COUNT(*) total FROM auth_token_requests WHERE user_id=? AND purpose=? AND requested_at >= DATE_SUB(NOW(),INTERVAL 1 HOUR)',
+            [(int) $userId, $purpose]
+        )['total'] ?? 0) >= 3;
+    }
+
+    private static function validToken($token)
+    {
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/i', $token)) return null;
+        return Database::one('SELECT * FROM auth_tokens WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW()', [hash('sha256', strtolower($token))]);
+    }
+
+    private static function loginFailure($emailHash)
+    {
+        Database::run(
+            "INSERT INTO auth_login_attempts (email_hash,failed_attempts,window_started_at) VALUES (?,1,NOW())
+             ON DUPLICATE KEY UPDATE
+                failed_attempts=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),1,LEAST(failed_attempts+1,5)),
+                locked_until=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),NULL,locked_until),
+                window_started_at=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at)",
+            [$emailHash]
+        );
+        Database::run('UPDATE auth_login_attempts SET locked_until=DATE_ADD(NOW(),INTERVAL 15 MINUTE) WHERE email_hash=? AND failed_attempts>=5 AND (locked_until IS NULL OR locked_until<NOW())', [$emailHash]);
+        if (random_int(1, 50) === 1) Database::run('DELETE FROM auth_login_attempts WHERE updated_at < DATE_SUB(NOW(),INTERVAL 30 DAY)');
+    }
+
     public static function register()
     {
-        $b = Http::body();
+        $body = Http::body();
         $errors = [];
-        $role = $b['role'] ?? '';
+        $role = is_string($body['role'] ?? null) ? $body['role'] : '';
+        $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
+        $teamName = is_string($body['team_name'] ?? null) ? trim($body['team_name']) : '';
+        $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
+        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
         if (!in_array($role, ['team', 'referee', 'photographer'], true)) $errors['role'] = 'Pilih peran.';
-        if (trim($b['name'] ?? '') === '') $errors['name'] = 'Nama lengkap wajib diisi.';
-        if ($role === 'team' && trim($b['team_name'] ?? '') === '') $errors['team_name'] = 'Nama tim wajib diisi.';
-        if (!preg_match('/^\S+@\S+\.\S+$/', $b['email'] ?? '')) $errors['email'] = 'Format email tidak valid.';
-        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $b['password'] ?? '')) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
+        if ($name === '' || mb_strlen($name) > 100) $errors['name'] = 'Nama wajib diisi (maksimal 100 karakter).';
+        if ($role === 'team' && ($teamName === '' || mb_strlen($teamName) > 100)) $errors['team_name'] = 'Nama tim wajib diisi (maksimal 100 karakter).';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) $errors['email'] = 'Format email tidak valid.';
+        if (!self::validPassword($password)) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
         if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
+        if (Database::one('SELECT id FROM users WHERE email=?', [$email])) Http::fail(409, 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.', ['email' => 'Email sudah terdaftar.']);
 
-        $exists = Database::one('SELECT id FROM users WHERE LOWER(email) = LOWER(?)', [trim($b['email'])]);
-        if ($exists) Http::fail(409, 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.', ['email' => 'Email sudah terdaftar.']);
-
-        Database::run(
-            'INSERT INTO users (name, email, password, phone, role, status) VALUES (?,?,?,?,?,?)',
-            [trim($b['name']), trim($b['email']), password_hash($b['password'], PASSWORD_DEFAULT), trim($b['phone'] ?? ''), $role, 'verified']
-        );
-        $uid = Database::lastId();
-
-        if ($role === 'team') {
-            $today = P::today();
-            Database::run(
-                "INSERT INTO teams (user_id, team_name, city, level, players, joined) VALUES (?,?,?,'Pemula',0,?)",
-                [$uid, trim($b['team_name']), trim($b['city'] ?? '') !== '' ? trim($b['city']) : 'Bandung', $today]
-            );
-            $tid = Database::lastId();
-            Database::run('INSERT INTO team_sports (team_id, sport_category_id) VALUES (?,1)', [$tid]);
-            Database::run('INSERT INTO elo_ratings (team_id, sport_category_id, rating, updated_at) VALUES (?,?,1000,?)', [$tid, 1, $today]);
+        $city = is_string($body['city'] ?? null) && trim($body['city']) !== '' ? trim($body['city']) : 'Bandung';
+        $phone = is_string($body['phone'] ?? null) ? trim($body['phone']) : '';
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            Database::run('INSERT INTO users (name,email,password,phone,role,status,email_verified) VALUES (?,?,?,?,?,\'pending\',0)', [$name,$email,password_hash($password,PASSWORD_DEFAULT),$phone,$role]);
+            $userId = Database::lastId();
+            if ($role === 'team') {
+                Database::run("INSERT INTO teams (user_id,team_name,city,level,players,verified,joined) VALUES (?,?,?,'Pemula',0,0,?)", [$userId,$teamName,$city,P::today()]);
+                $teamId = Database::lastId();
+                Database::run('INSERT INTO team_sports (team_id,sport_category_id) VALUES (?,1)', [$teamId]);
+                Database::run('INSERT INTO elo_ratings (team_id,sport_category_id,rating,updated_at) VALUES (?,?,1000,?)', [$teamId,1,P::today()]);
+            } else {
+                Database::run("INSERT INTO provider_profiles (user_id,service_type,city,rate,specialization,verification_status) VALUES (?,?,?,0,?,'pending')", [$userId,$role,$city,'[]']);
+            }
+            $token = self::issueToken($userId, 'verify_email', 24);
+            if ($role !== 'team') {
+                foreach (Database::all("SELECT id FROM users WHERE role='admin' AND status='verified'") as $admin) Notifier::toUser($admin['id'], "Pendaftar baru menunggu verifikasi: {$name}.", '/admin/verifikasi');
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
         }
+        try {
+            Emailer::sendVerification($email, $name, $token);
+        } catch (Throwable $error) {
+            error_log('BRINGIT verification email delivery failed: ' . $error->getMessage());
+            Http::fail(503, 'Akun tersimpan, tetapi email verifikasi belum dapat dikirim. Coba kirim ulang setelah email server tersedia.');
+        }
+        return ['message' => 'Akun dibuat. Buka tautan verifikasi yang dikirim ke email Anda.', 'email_verification_required' => true];
+    }
 
-        $user = Database::one('SELECT * FROM users WHERE id = ?', [$uid]);
-        return [
-            'message' => 'Akun tim berhasil dibuat.',
-            'token' => Jwt::issue($uid),
-            'user' => P::publicUser($user),
-        ];
+    public static function verifyEmail()
+    {
+        $body = Http::body();
+        $token = $body['token'] ?? '';
+        $record = self::validToken($token);
+        if (!$record || $record['purpose'] !== 'verify_email') Http::fail(422, 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.');
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            $locked = Database::one('SELECT * FROM auth_tokens WHERE id=? FOR UPDATE', [$record['id']]);
+            if (!$locked || $locked['used_at'] || strtotime($locked['expires_at']) <= time()) Http::fail(422, 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.');
+            Database::run('UPDATE users SET email_verified=1 WHERE id=?', [$record['user_id']]);
+            Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE id=?', [$record['id']]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        return ['message' => 'Email berhasil diverifikasi. Akun akan dapat digunakan setelah pemeriksaan admin selesai.'];
     }
 
     public static function login()
     {
-        $b = Http::body();
-        $email = strtolower(trim($b['email'] ?? ''));
-        if ($email === '' || empty($b['password'])) {
-            Http::fail(422, 'Email dan kata sandi wajib diisi.', [
-                'email' => $email === '' ? 'Email wajib diisi.' : null,
-                'password' => empty($b['password']) ? 'Kata sandi wajib diisi.' : null,
-            ]);
-        }
-        $u = Database::one('SELECT * FROM users WHERE LOWER(email) = ?', [$email]);
-        if (!$u || !password_verify($b['password'], $u['password'])) {
+        $body = Http::body();
+        $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
+        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
+        if ($email === '' || $password === '') Http::fail(422, 'Email dan kata sandi wajib diisi.');
+        $emailHash = hash('sha256', $email);
+        $lock = Database::one('SELECT locked_until FROM auth_login_attempts WHERE email_hash=? AND locked_until>NOW()', [$emailHash]);
+        if ($lock) Http::fail(429, 'Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.', ['code' => 'LOGIN_LOCKED']);
+        $user = Database::one('SELECT * FROM users WHERE email=?', [$email]);
+        if (!$user || !password_verify($password, $user['password'])) {
+            self::loginFailure($emailHash);
             Http::fail(401, 'Email atau kata sandi salah.');
         }
-        if ($u['status'] === 'pending') {
-            Http::fail(403, 'Akun belum terverifikasi. Buka tautan verifikasi di email Anda.');
-        }
-        return ['token' => Jwt::issue($u['id']), 'user' => P::publicUser($u)];
+        Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [$emailHash]);
+        if (isset($user['email_verified']) && !(int) $user['email_verified']) Http::fail(403, 'Verifikasi email Anda terlebih dahulu.', ['code' => 'EMAIL_UNVERIFIED']);
+        if ($user['status'] === 'deleted' || !empty($user['deleted_at'])) Http::fail(403, 'Akun ini telah dihapus.', ['code' => 'ACCOUNT_DELETED']);
+        if ($user['status'] === 'pending' && !in_array($user['role'], ['referee','photographer'], true)) Http::fail(403, 'Akun masih menunggu verifikasi admin.', ['code' => 'ADMIN_REVIEW_PENDING']);
+        if ($user['status'] === 'rejected') Http::fail(403, 'Akun ditolak. Hubungi bantuan BRINGIT untuk informasi lebih lanjut.');
+        return ['token' => Jwt::issue($user['id'], $user['auth_token_version'] ?? 0), 'user' => P::publicUser($user)];
     }
 
     public static function me()
     {
-        $u = Auth::require(false);
-        return P::publicUser($u);
+        return P::publicUser(Auth::require(false));
     }
 
     public static function logout()
     {
-        Auth::require(false);
+        $user = Auth::require(false);
+        Database::run('UPDATE users SET auth_token_version=auth_token_version+1 WHERE id=?', [$user['id']]);
         return ['ok' => true];
-    }
-
-    public static function forgotPassword()
-    {
-        $b = Http::body();
-        if (!preg_match('/^\S+@\S+\.\S+$/', $b['email'] ?? '')) Http::fail(422, 'Masukkan email yang valid.');
-        return ['message' => 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.'];
     }
 
     public static function resendVerification()
     {
-        return ['message' => 'Tautan verifikasi dikirim ulang.'];
+        $body = Http::body();
+        $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::fail(422, 'Masukkan email yang valid.');
+        $user = Database::one('SELECT id,name,email,email_verified FROM users WHERE email=?', [$email]);
+        if ($user && !(int) $user['email_verified'] && !self::tokenLimitReached($user['id'], 'verify_email')) {
+            $token = self::issueToken($user['id'], 'verify_email', 24);
+            try { Emailer::sendVerification($email, $user['name'], $token); }
+            catch (Throwable $error) { error_log('BRINGIT verification email delivery failed: ' . $error->getMessage()); }
+        }
+        return ['message' => 'Jika akun memerlukan verifikasi, tautan akan dikirim ke email terdaftar.'];
+    }
+
+    public static function forgotPassword()
+    {
+        $body = Http::body();
+        $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::fail(422, 'Masukkan email yang valid.');
+        $user = Database::one('SELECT id,name,email,email_verified FROM users WHERE email=?', [$email]);
+        if ($user && (int) $user['email_verified'] && !self::tokenLimitReached($user['id'], 'reset_password')) {
+            $token = self::issueToken($user['id'], 'reset_password', 1);
+            try { Emailer::sendPasswordReset($email, $user['name'], $token); }
+            catch (Throwable $error) { error_log('BRINGIT password reset email delivery failed: ' . $error->getMessage()); }
+        }
+        return ['message' => 'Jika email terdaftar, tautan atur ulang kata sandi akan dikirim.'];
+    }
+
+    public static function resetPassword()
+    {
+        $body = Http::body();
+        $token = $body['token'] ?? '';
+        $password = $body['password'] ?? '';
+        if (!self::validPassword($password)) Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['password' => 'Minimal 8 karakter, termasuk huruf dan angka.']);
+        $record = self::validToken($token);
+        if (!$record || $record['purpose'] !== 'reset_password') Http::fail(422, 'Tautan atur ulang tidak valid atau sudah kedaluwarsa.');
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            $locked = Database::one('SELECT * FROM auth_tokens WHERE id=? FOR UPDATE', [$record['id']]);
+            if (!$locked || $locked['used_at'] || strtotime($locked['expires_at']) <= time()) Http::fail(422, 'Tautan atur ulang tidak valid atau sudah kedaluwarsa.');
+            Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($password,PASSWORD_DEFAULT),$record['user_id']]);
+            $account = Database::one('SELECT email FROM users WHERE id=?', [$record['user_id']]);
+            if ($account) Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [hash('sha256', strtolower($account['email']))]);
+            Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$record['user_id']]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        return ['message' => 'Kata sandi berhasil diatur ulang. Silakan masuk kembali.'];
     }
 
     public static function changePassword()
     {
-        $u = Auth::require(false);
-        $b = Http::body();
-        if (!password_verify($b['current_password'] ?? '', $u['password'])) {
-            Http::fail(422, 'Kata sandi saat ini salah.', ['current_password' => 'Kata sandi saat ini salah.']);
-        }
-        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $b['new_password'] ?? '')) {
-            Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['new_password' => 'Minimal 8 karakter, termasuk huruf dan angka.']);
-        }
-        Database::run('UPDATE users SET password = ? WHERE id = ?', [password_hash($b['new_password'], PASSWORD_DEFAULT), $u['id']]);
-        return ['message' => 'Kata sandi diperbarui.'];
+        $user = Auth::require(false);
+        $body = Http::body();
+        if (!password_verify($body['current_password'] ?? '', $user['password'])) Http::fail(422, 'Kata sandi saat ini salah.', ['current_password' => 'Kata sandi saat ini salah.']);
+        if (!self::validPassword($body['new_password'] ?? null)) Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['new_password' => 'Minimal 8 karakter, termasuk huruf dan angka.']);
+        Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($body['new_password'],PASSWORD_DEFAULT),$user['id']]);
+        Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$user['id']]);
+        return ['message' => 'Kata sandi diperbarui. Silakan masuk kembali.'];
     }
 }

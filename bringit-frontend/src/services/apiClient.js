@@ -8,7 +8,9 @@
  */
 const ENV = import.meta.env || {};
 const BASE_URL = (ENV.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
-export const USE_MOCK = String(ENV.VITE_USE_MOCK ?? 'true') === 'true';
+// Backend PHP is the default so missing local configuration does not silently
+// make a real integration session use browser-only data.
+export const USE_MOCK = String(ENV.VITE_USE_MOCK ?? 'false') === 'true';
 
 const TOKEN_KEY = 'bringit.token';
 
@@ -105,4 +107,40 @@ export const api = {
   put: (path, body) => request('PUT', path, { body }),
   patch: (path, body) => request('PATCH', path, { body }),
   delete: (path) => request('DELETE', path),
+  upload: async (path, formData) => {
+    const token = tokenStore.get();
+    if (USE_MOCK) {
+      const { mockRequest } = await import('./mock/router.js');
+      const payload = Object.fromEntries(formData.entries());
+      if (payload.evidence instanceof File) payload.evidence = payload.evidence.name;
+      return mockRequest('POST', path, payload, token);
+    }
+    let res;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, { method: 'POST', headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData });
+    } catch {
+      throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (res.status === 401) onUnauthorized();
+      throw new ApiError(res.status, data?.message || 'Terjadi kesalahan pada server.', data?.errors || {});
+    }
+    return data && Object.prototype.hasOwnProperty.call(data, 'data') ? data.data : data;
+  },
+  download: async (path) => {
+    const token = tokenStore.get();
+    let res;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch {
+      throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) onUnauthorized();
+      throw new ApiError(res.status, data?.message || 'Dokumen tidak dapat diunduh.', data?.errors || {});
+    }
+    return res.blob();
+  },
 };

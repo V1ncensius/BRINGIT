@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ClipboardList, UserSearch } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
@@ -16,8 +16,9 @@ import { bookingService } from '../../services/bookingService';
 import { matchService } from '../../services/matchService';
 import { teamService } from '../../services/teamService';
 import { paymentService } from '../../services/paymentService';
-import { BOOKING_STATUS_LABEL, CITIES, PAYMENT_METHODS } from '../../config/constants';
+import { BOOKING_STATUS_LABEL, CITIES } from '../../config/constants';
 import { cx, dateShort, dayMonth, rupiah, timeRange } from '../../lib/format';
+import DeadlineCountdown from '../../components/ui/DeadlineCountdown';
 
 const TYPE_LABEL = { referee: 'Wasit', photographer: 'Fotografer' };
 
@@ -37,6 +38,7 @@ function ProviderCard({ p, selected, onPick }) {
         </div>
       </div>
       <p className="mt-4 text-[15px] text-muted">{p.bio}</p>
+      <Link to={`/tim/laporkan?type=provider&id=${p.id}`} state={{ targetTitle: `Profil ${p.name}`, targetMeta: `${TYPE_LABEL[p.type]} · ${p.city}`, targetExcerpt: p.bio }} className="mt-3 inline-block text-sm text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan penyedia</Link>
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="text-lg font-bold text-white">
           {rupiah(p.rate)} <span className="font-semibold">/ {p.unit}</span>
@@ -67,7 +69,6 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
       date,
       time: times.find((s) => s.time === mTime)?.time || times[0]?.time || '',
       location: m?.proposal?.location || m?.location || '',
-      method: PAYMENT_METHODS[0],
     });
   }, [provider.id, matches, preselectMatch, slotDates, filterDate, provider.slots]);
 
@@ -151,11 +152,6 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
               </Select>
             </div>
             <Input label="Lokasi" value={f.location || ''} onChange={(e) => setF({ ...f, location: e.target.value })} />
-            <Select label="Metode pembayaran" value={f.method || ''} onChange={(e) => setF({ ...f, method: e.target.value })}>
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </Select>
           </div>
           <div className="divider my-5" />
           <SummaryRow label={`Jasa ${TYPE_LABEL[provider.type].toLowerCase()} · 1 ${provider.unit}`} value={rupiah(provider.rate)} />
@@ -166,7 +162,12 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={book} loading={busy === 'book'}>
             Pesan &amp; lanjut pembayaran <ArrowRight size={18} />
           </Button>
-          <p className="mt-4 text-[13px] text-muted">Pembayaran melalui payment gateway. Dana dikembalikan jika pesanan ditolak penyedia.</p>
+          <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran pada halaman Midtrans Sandbox. Dana dikembalikan jika pesanan ditolak penyedia.</p>
+          <p className="mt-2 text-[13px] text-muted">
+            Untuk uji QRIS Sandbox, salin URL gambar QR dari checkout ke{' '}
+            <a className="text-white underline" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noreferrer">QRIS Simulator Midtrans</a>.
+            Jangan pindai QR Sandbox dengan aplikasi pembayaran sungguhan.
+          </p>
         </>
       )}
       <PaymentModal checkout={checkout} onResult={onResult} />
@@ -238,6 +239,7 @@ function MyBookings({ list, onReview }) {
           <p className="mt-1 text-[15px] text-muted">
             {dateShort(b.date)} · {timeRange(b.time, b.duration)} · {b.location}
           </p>
+          {b.status === 'pending' && <div className="mt-3"><DeadlineCountdown at={b.response_deadline_at} /></div>}
           <div className="mt-4 flex items-center justify-between gap-3">
             <span className="font-semibold text-white">{rupiah(b.total)}</span>
             {['done', 'paid_out'].includes(b.status) && (
@@ -376,6 +378,7 @@ export default function Services() {
                       </div>
                       <p className="mt-3 text-[15px] leading-relaxed text-zinc-300">“{r.comment}”</p>
                       <p className="mt-2.5 text-[13px] text-muted">{dateShort(r.created_at)} · Pesanan terverifikasi</p>
+                      <Link to={`/tim/laporkan?type=review&id=${r.id}`} state={{ targetTitle: `Ulasan ${r.author} · ${picked.name}`, targetMeta: `${r.author} · ${dateShort(r.created_at)} · Pesanan terverifikasi`, targetExcerpt: r.comment }} className="mt-2 inline-block text-xs text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan ulasan</Link>
                     </li>
                   ))}
                 </ul>

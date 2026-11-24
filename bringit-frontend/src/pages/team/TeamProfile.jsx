@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Avatar from '../../components/ui/Avatar';
@@ -36,7 +37,8 @@ const toForm = (t) => ({
 
 /** UC-03 Membuat dan memperbarui profil tim (FR-02) */
 export default function TeamProfile() {
-  const { refresh } = useAuth();
+  const { refresh, logout } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const [busy, run] = useAction(toast);
   const team = useAsync(() => teamService.getMine(), []);
@@ -110,7 +112,10 @@ export default function TeamProfile() {
     e.preventDefault();
     if (pwd.new_password !== pwd.confirm) return toast('Konfirmasi kata sandi baru tidak sama.', 'error');
     const ok = await run('pwd', () => authService.changePassword(pwd.current_password, pwd.new_password));
-    if (ok) setPwd({ current_password: '', new_password: '', confirm: '' });
+    if (ok) {
+      await logout();
+      navigate('/masuk', { replace: true });
+    }
   };
 
   const availableToAdd = (sports.data || []).map((s) => s.name).filter((n) => !form.sports.includes(n));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Inbox, Send, SlidersHorizontal, SearchX } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
@@ -14,6 +14,7 @@ import { teamService } from '../../services/teamService';
 import { CITIES, DURATIONS, LEVELS, TIME_SLOTS } from '../../config/constants';
 import { cx, dateDayShort, num, timeRange, todayISO } from '../../lib/format';
 import { eloGapLabel } from '../../lib/elo';
+import DeadlineCountdown from '../../components/ui/DeadlineCountdown';
 
 const PAGE = 4;
 const TONE = { ok: 'text-ok', warn: 'text-warn', danger: 'text-danger' };
@@ -98,6 +99,7 @@ function ProposePanel({ team, sport, onSent }) {
           <dd className="text-right text-zinc-100">{team.availability}</dd>
         </div>
       </dl>
+      <Link to={`/tim/laporkan?type=team&id=${team.id}`} state={{ targetTitle: `Profil ${team.team_name}`, targetMeta: `${team.city} · ${team.sport} · ${team.level}`, targetExcerpt: team.about }} className="mt-4 inline-block text-sm text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan profil tim ini</Link>
       <div className="divider my-5" />
       <h3 className="mb-4 font-semibold text-white">Ajukan sparring</h3>
       <div className="space-y-4">
@@ -171,6 +173,7 @@ export function Invitations({ box, onChanged }) {
             <div className="flex justify-between gap-4"><dt className="text-muted">Tempat</dt><dd className="text-right">{r.location}</dd></div>
           </dl>
           {r.note && <p className="mt-4 rounded-md bg-ink-750 px-3.5 py-2.5 text-sm text-zinc-300">“{r.note}”</p>}
+          {r.status === 'pending' && <div className="mt-3"><DeadlineCountdown at={r.expires_at} label="Batas undangan" /></div>}
           {box === 'incoming' && r.status === 'pending' && (
             <div className="mt-5 flex gap-3">
               <Button onClick={() => act(r.id, 'accept')} loading={busy === `${r.id}-accept`} disabled={!!busy}>Terima</Button>
@@ -238,6 +241,7 @@ export default function FindOpponent() {
           { value: 'terkirim', label: 'Undangan terkirim' },
         ]}
       />
+      <p className="mt-3 text-[13px] text-muted">Undangan sparring yang belum ditanggapi akan kedaluwarsa otomatis setelah 7 hari.</p>
 
       <div className="mt-6">
         {tab === 'masuk' && <Invitations box="incoming" onChanged={incoming.reload} />}

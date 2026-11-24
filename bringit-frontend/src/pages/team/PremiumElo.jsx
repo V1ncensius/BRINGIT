@@ -14,7 +14,7 @@ import { useToast } from '../../context/ToastContext';
 import { eloService } from '../../services/eloService';
 import { paymentService } from '../../services/paymentService';
 import { teamService } from '../../services/teamService';
-import { CITIES, PAYMENT_METHODS } from '../../config/constants';
+import { CITIES } from '../../config/constants';
 import { cx, dateLong, dayMonth, num, rupiah } from '../../lib/format';
 
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -95,7 +95,6 @@ function PremiumCard({ elo, onActivated }) {
   const [busy, run] = useAction(toast);
   const plans = useAsync(() => paymentService.plans(), []);
   const [planId, setPlanId] = useState('');
-  const [method, setMethod] = useState(PAYMENT_METHODS[0]);
   const [checkout, setCheckout] = useState(null);
 
   useEffect(() => {
@@ -106,7 +105,7 @@ function PremiumCard({ elo, onActivated }) {
   const sub = elo?.subscription;
 
   const pay = async () => {
-    const res = await run('pay', () => paymentService.checkoutSubscription(Number(planId), method), { success: null });
+    const res = await run('pay', () => paymentService.checkoutSubscription(Number(planId)), { success: null });
     if (res) setCheckout(res);
   };
 
@@ -157,11 +156,6 @@ function PremiumCard({ elo, onActivated }) {
                 </option>
               ))}
             </Select>
-            <Select label="Metode pembayaran" value={method} onChange={(e) => setMethod(e.target.value)}>
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </Select>
           </div>
           <div className="mt-5">
             <SummaryRow label="Harga langganan" value={plan ? rupiah(plan.price) : '—'} />
@@ -172,7 +166,12 @@ function PremiumCard({ elo, onActivated }) {
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={pay} loading={busy === 'pay'} disabled={!plan}>
             Aktifkan &amp; bayar <ArrowRight size={18} />
           </Button>
-          <p className="mt-4 text-[13px] text-muted">Anda diarahkan ke payment gateway. Premium aktif otomatis setelah pembayaran berhasil.</p>
+          <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran di halaman Midtrans Sandbox. Premium aktif setelah pembayaran terverifikasi.</p>
+          <p className="mt-2 text-[13px] text-muted">
+            Untuk uji QRIS Sandbox, salin URL gambar QR dari checkout ke{' '}
+            <a className="text-white underline" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noreferrer">QRIS Simulator Midtrans</a>.
+            Jangan pindai QR Sandbox dengan aplikasi pembayaran sungguhan.
+          </p>
           <p className="mt-3 text-[13px] text-muted">Berlaku {plan?.duration_days || 30} hari · Tanpa perpanjangan otomatis.</p>
         </>
       )}
@@ -192,6 +191,29 @@ export default function PremiumElo() {
   }, [sports.data, sport]);
   const elo = useAsync(() => (sport ? eloService.getMine(sport) : Promise.resolve(null)), [sport]);
 
+  if (elo.error?.status === 403) {
+    return (
+      <>
+        <PageHeader title="Premium & ranking ELO" subtitle="Aktifkan Premium untuk mulai mencatat rating dan progres tim." />
+        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_370px]">
+          <section className="card card-pad">
+            <h2 className="card-title">Buka statistik ELO tim</h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Langganan Premium membuka rating per cabang olahraga, leaderboard kota, dan grafik perkembangan setelah hasil pertandingan dikonfirmasi.
+            </p>
+            <div className="notice mt-5 text-sm">Pilih paket dan selesaikan pembayaran sandbox untuk mengaktifkan Premium pada akun demo ini.</div>
+          </section>
+          <PremiumCard
+            elo={null}
+            onActivated={() => {
+              elo.reload();
+              refresh().catch(() => toast('Gagal memuat ulang profil.', 'error'));
+            }}
+          />
+        </div>
+      </>
+    );
+  }
   if (elo.error) return <ErrorState error={elo.error} onRetry={elo.reload} />;
   if (!sport || !elo.data) return <LoadingBlock rows={5} />;
   const e = elo.data;

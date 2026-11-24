@@ -14,6 +14,7 @@ import { cx, dateShort, dayMonth, rupiah } from '../../lib/format';
 /* ---------------- Ringkasan (FR-24) ---------------- */
 export function AdminStats({ data }) {
   const s = data;
+  const month = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date());
   return (
     <section className="grid gap-4 sm:grid-cols-3">
       <StatCard
@@ -23,7 +24,7 @@ export function AdminStats({ data }) {
         note={s && `${s.pending_breakdown.team} tim · ${s.pending_breakdown.referee} wasit · ${s.pending_breakdown.photographer} fotografer`}
       />
       <StatCard loading={!s} label="Laporan konten" value={s?.report_count} note={s && `${s.high_priority} laporan prioritas tinggi · ${s.dispute_count} sengketa`} />
-      <StatCard loading={!s} label="Volume transaksi Oktober" value={s && rupiah(s.volume_month)} note="Langganan premium & pemesanan jasa" />
+      <StatCard loading={!s} label={`Volume transaksi ${month}`} value={s && rupiah(s.volume_month)} note="Langganan premium & pemesanan jasa" />
     </section>
   );
 }
@@ -36,6 +37,19 @@ export function VerificationPanel({ onChanged }) {
   const [sel, setSel] = useState(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
+  const requirementsReady = sel?.role === 'team' || (!!sel?.verification_requirements?.length && sel.verification_requirements.every((item) => item.submitted));
+
+  const downloadDocument = async (file) => {
+    if (!file?.id) return;
+    const blob = await run(`document-${file.id}`, () => adminService.downloadVerificationFile(file.id));
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = file.file_name || `dokumen-verifikasi-${file.id}`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   useEffect(() => {
     if (list.data && (!sel || !list.data.some((x) => x.id === sel.id))) setSel(list.data[0] || null);
@@ -102,9 +116,15 @@ export function VerificationPanel({ onChanged }) {
                   {sel.note || sel.document} · {sel.city} · Diajukan {dayMonth(sel.created_at)}
                 </p>
                 <p className="mt-1 text-[13px] text-muted">{sel.email}</p>
+                <p className={`mt-1 text-[13px] ${sel.email_verified ? 'text-brand' : 'text-danger'}`}>{sel.email_verified ? 'Email terverifikasi' : 'Email belum diverifikasi; persetujuan akun dikunci'}</p>
+                {sel.role !== 'team' && <div className="mt-3 space-y-2">
+                  {sel.verification_requirements?.map((item) => <p key={item.sport || 'portfolio'} className={`text-sm ${item.submitted ? 'text-ok' : 'text-danger'}`}>{sel.role === 'referee' ? `Sertifikat ${item.sport}` : 'Portofolio'}: {item.submitted ? 'sudah dikirim' : 'belum dikirim'}</p>)}
+                  {sel.verification_files?.map((file) => <button key={file.id} type="button" onClick={() => downloadDocument(file)} disabled={!!busy} className="block text-sm text-brand hover:underline disabled:text-muted">Unduh {file.file_name}{file.sport_name ? ` · ${file.sport_name}` : ' · Portofolio'}</button>)}
+                  {!sel.verification_files?.length && <p className="text-sm text-muted">Belum ada berkas verifikasi.</p>}
+                </div>}
               </div>
               <div className="flex gap-2">
-                <Button size="sm" className="px-4 py-2.5" onClick={() => decide('approve')} loading={busy === 'approve'} disabled={!!busy}>
+                <Button size="sm" className="px-4 py-2.5" onClick={() => decide('approve')} loading={busy === 'approve'} disabled={!!busy || !sel.email_verified || !requirementsReady}>
                   Verifikasi
                 </Button>
                 <Button size="sm" variant="secondary" className="px-4 py-2.5" onClick={() => setRejecting(true)} disabled={!!busy}>
@@ -126,7 +146,7 @@ export function VerificationPanel({ onChanged }) {
           </>
         }
       >
-        <Textarea label="Alasan penolakan" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: foto lisensi tidak terbaca, mohon unggah ulang." hint="Alasan dikirim ke pengguna melalui notifikasi & email." />
+        <Textarea label="Alasan penolakan" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: foto lisensi tidak terbaca, mohon unggah ulang." hint="Alasan akan muncul dalam notifikasi akun pengguna." />
       </Modal>
     </section>
   );
@@ -140,6 +160,19 @@ export function ModerationPanel({ onChanged }) {
   const [idx, setIdx] = useState(0);
   const items = list.data || [];
   const r = items[Math.min(idx, items.length - 1)];
+  const canHideTarget = ['team', 'provider', 'match', 'review'].includes(r?.target_type) && Number(r?.target_id) > 0;
+  const targetLabel = ({ team: 'profil tim', provider: 'profil penyedia', match: 'pertandingan', review: 'ulasan' })[r?.target_type] || 'konten';
+
+  const downloadEvidence = async () => {
+    const blob = await run('evidence', () => adminService.downloadReportEvidence(r.id), { success: null });
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = r.evidence_file_name || `bukti-${r.code}`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
 
   const act = async (action) => {
     const ok = await run(action, () => adminService.moderate(r.id, action));
@@ -172,13 +205,18 @@ export function ModerationPanel({ onChanged }) {
             Laporan {r.code} · {r.reason}
           </p>
           <p className="mt-4 text-[15px] leading-relaxed text-zinc-100">“{r.excerpt}”</p>
+          {r.evidence_file_name && (
+            <button className="mt-3 text-sm font-medium text-brand underline underline-offset-4" onClick={downloadEvidence} disabled={!!busy}>
+              Unduh bukti: {r.evidence_file_name}
+            </button>
+          )}
           <p className="mt-4 text-[13px] text-muted">
             Pelapor: {r.reporter} · {r.created_at}
           </p>
           <div className="divider my-5" />
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => act('remove')} loading={busy === 'remove'} disabled={!!busy}>
-              Hapus konten
+            <Button onClick={() => act('remove')} loading={busy === 'remove'} disabled={!!busy || !canHideTarget}>
+              Sembunyikan {targetLabel}
             </Button>
             <Button variant="secondary" onClick={() => act('dismiss')} loading={busy === 'dismiss'} disabled={!!busy}>
               Abaikan
@@ -189,9 +227,41 @@ export function ModerationPanel({ onChanged }) {
               </button>
             )}
           </div>
-          <p className="mt-4 text-[13px] text-muted">Keputusan dicatat dalam log moderasi.</p>
+          <p className="mt-4 text-[13px] text-muted">{canHideTarget ? 'Konten sasaran akan disembunyikan dari pengguna.' : 'Laporan lama ini tidak terhubung ke konten sasaran; hanya dapat diabaikan.'} Keputusan dicatat dalam log moderasi.</p>
         </>
       )}
+    </section>
+  );
+}
+
+/* ---------------- Permintaan penghapusan data (NFR-12) ---------------- */
+export function PrivacyRequestsPanel() {
+  const toast = useToast();
+  const [busy, run] = useAction(toast);
+  const list = useAsync(() => adminService.privacyRequests(), []);
+  const [selected, setSelected] = useState(null);
+  const [reason, setReason] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const update = async (item, action, payload = {}) => {
+    const result = await run(`${item.id}-${action}`, () => adminService.reviewPrivacyRequest(item.id, { action, ...payload }));
+    if (result) { setConfirm(false); setSelected(null); setReason(''); list.reload(); }
+  };
+  return (
+    <section className="card card-pad">
+      <div className="mb-5 flex items-baseline justify-between gap-3"><h2 className="card-title">Permintaan hapus akun & data</h2><span className="text-sm text-muted">{list.data?.length ?? 0} menunggu</span></div>
+      {list.loading ? <LoadingBlock rows={2} /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data?.length ? <EmptyState icon={ShieldCheck} title="Tidak ada permintaan terbuka" text="Permintaan penghapusan yang masuk akan ditinjau di sini." /> : (
+        <ul className="divide-y divide-ink-600">
+          {list.data.map((item) => <li key={item.id} className="py-5 first:pt-0 last:pb-0">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-white">{item.name} · {ROLE_LABEL[item.role]}</p><p className="mt-1 text-sm text-muted">{item.email} · {item.code}</p><p className="mt-1 text-xs text-muted">Diajukan {dateShort(item.requested_at)} · {item.status === 'reviewing' ? 'Sedang ditinjau' : 'Diterima'}</p></div>{item.status === 'received' && <Button size="sm" variant="secondary" onClick={() => update(item, 'review')} loading={busy === `${item.id}-review`} disabled={!!busy}>Tandai ditinjau</Button>}</div>
+            {selected?.id === item.id && <Textarea className="mt-4" label="Alasan penolakan" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Wajib diisi jika permintaan ditolak." />}
+            <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" onClick={() => { setSelected(item); setConfirm(true); }} disabled={!!busy}>Setujui & hapus identitas</Button><Button size="sm" variant="secondary" onClick={() => { if (selected?.id !== item.id) { setSelected(item); setReason(''); } else if (!reason.trim()) toast('Tuliskan alasan penolakan.', 'error'); else update(item, 'reject', { reason }); }} loading={busy === `${item.id}-reject`} disabled={!!busy}>Tolak</Button></div>
+          </li>)}
+        </ul>
+      )}
+      <p className="mt-5 border-t border-ink-600 pt-4 text-xs leading-relaxed text-muted">Persetujuan mencabut sesi, menghapus pengenal langsung dan berkas verifikasi, serta menyamarkan label transaksi. Riwayat keuangan/sengketa yang harus diaudit tetap disimpan tanpa identitas langsung.</p>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title="Setujui penghapusan akun?" footer={<><button className="btn-secondary" onClick={() => setConfirm(false)}>Batal</button><Button onClick={() => selected && update(selected, 'approve')} loading={busy === `${selected?.id}-approve`}>Setujui & hapus identitas</Button></>}>
+        <p className="text-sm leading-relaxed text-muted">Akun {selected?.name} akan kehilangan akses. Nama, email, nomor telepon, profil publik, dan dokumen verifikasi dihapus atau diganti penanda anonim. Aksi ini tidak dapat dibatalkan. Data transaksi/sengketa yang wajib diaudit akan dipertahankan secara tersamarkan.</p>
+      </Modal>
     </section>
   );
 }
@@ -429,6 +499,7 @@ export function TransactionsTable({ limit }) {
   const [status, setStatus] = useState('');
   const tx = useAsync(() => adminService.transactions({ type, status }), [type, status]);
   const rows = tx.data || [];
+  const reportMonth = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
   const shown = limit ? rows.slice(0, limit) : rows;
   const tone = (s) => (s === 'failed' ? 'text-danger' : s === 'refunded' || s === 'pending' ? 'text-muted' : 'text-brand');
 
@@ -437,7 +508,7 @@ export function TransactionsTable({ limit }) {
     <section className="card card-pad">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="card-title">Laporan transaksi</h2>
-        <span className="text-[15px] text-muted">Oktober 2026</span>
+        <span className="text-[15px] text-muted">{reportMonth}</span>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-3">
