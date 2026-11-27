@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button';
 import { ErrorState, LoadingBlock } from '../../components/ui/States';
 import { paymentService } from '../../services/paymentService';
 import { rupiah } from '../../lib/format';
+import SandboxQrisGuide from '../../components/SandboxQrisGuide';
 
 const STATUS = {
   pending: 'Pembayaran masih menunggu konfirmasi Midtrans.',
@@ -83,6 +84,7 @@ export default function PaymentFinish() {
         {payment.status === 'pending' && payment.gateway_status === 'not_started' && (
           <p className="mt-4 text-sm text-muted">Belum ada metode pembayaran yang diproses Midtrans. Jika sesi checkout tadi kedaluwarsa atau tertutup, buka ulang checkout untuk mencoba kembali.</p>
         )}
+        {payment.status === 'pending' && <SandboxQrisGuide className="mt-5" />}
       </section>
     </>
   );

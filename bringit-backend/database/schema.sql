@@ -6,7 +6,17 @@
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
 
--- Drop extension tables first so this reset remains safe after migrations 001/002.
+-- Drop extension tables first so this reset remains safe after migrations 001-014.
+-- schema_migrations ikut dihapus agar `php bin/migrate.php` menerapkan ulang semua migration.
+DROP TABLE IF EXISTS schema_migrations;
+DROP TABLE IF EXISTS team_violations;
+DROP TABLE IF EXISTS provider_verification_files;
+DROP TABLE IF EXISTS privacy_requests;
+DROP TABLE IF EXISTS provider_documents;
+DROP TABLE IF EXISTS auth_token_requests;
+DROP TABLE IF EXISTS auth_login_attempts;
+DROP TABLE IF EXISTS auth_tokens;
+DROP TABLE IF EXISTS match_reminders;
 DROP TABLE IF EXISTS service_reviews;
 DROP TABLE IF EXISTS provider_slots;
 DROP TABLE IF EXISTS service_bookings;

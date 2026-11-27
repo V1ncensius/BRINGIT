@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import LineChart from '../../components/ui/LineChart';
 import SummaryRow from '../../components/ui/SummaryRow';
 import PaymentModal from '../../components/PaymentModal';
+import SandboxQrisGuide from '../../components/SandboxQrisGuide';
 import { Select } from '../../components/ui/Field';
 import { ErrorState, LoadingBlock } from '../../components/ui/States';
 import { useAsync, useAction } from '../../hooks/useAsync';
@@ -167,11 +168,7 @@ function PremiumCard({ elo, onActivated }) {
             Aktifkan &amp; bayar <ArrowRight size={18} />
           </Button>
           <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran di halaman Midtrans Sandbox. Premium aktif setelah pembayaran terverifikasi.</p>
-          <p className="mt-2 text-[13px] text-muted">
-            Untuk uji QRIS Sandbox, salin URL gambar QR dari checkout ke{' '}
-            <a className="text-white underline" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noreferrer">QRIS Simulator Midtrans</a>.
-            Jangan pindai QR Sandbox dengan aplikasi pembayaran sungguhan.
-          </p>
+          <SandboxQrisGuide className="mt-3" />
           <p className="mt-3 text-[13px] text-muted">Berlaku {plan?.duration_days || 30} hari · Tanpa perpanjangan otomatis.</p>
         </>
       )}

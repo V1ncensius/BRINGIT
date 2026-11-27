@@ -7,6 +7,7 @@ import Avatar from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
 import SummaryRow from '../../components/ui/SummaryRow';
 import PaymentModal from '../../components/PaymentModal';
+import SandboxQrisGuide from '../../components/SandboxQrisGuide';
 import { Input, Select, Textarea } from '../../components/ui/Field';
 import { RatingText, StarInput } from '../../components/ui/StarRating';
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/ui/States';
@@ -167,11 +168,7 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
             Pesan &amp; lanjut pembayaran <ArrowRight size={18} />
           </Button>
           <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran pada halaman Midtrans Sandbox. Dana dikembalikan jika pesanan ditolak penyedia.</p>
-          <p className="mt-2 text-[13px] text-muted">
-            Untuk uji QRIS Sandbox, salin URL gambar QR dari checkout ke{' '}
-            <a className="text-white underline" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noreferrer">QRIS Simulator Midtrans</a>.
-            Jangan pindai QR Sandbox dengan aplikasi pembayaran sungguhan.
-          </p>
+          <SandboxQrisGuide className="mt-3" />
         </>
       )}
       <PaymentModal checkout={checkout} onResult={onResult} />
