@@ -25,7 +25,7 @@ Wasit mengunggah sertifikat PDF/JPG/PNG maksimal 5 MB untuk setiap cabang spesia
 
 ## Midtrans Sandbox
 
-Pembayaran Premium dan booking jasa memakai Midtrans Snap dengan hosted checkout. Server Key hanya dibaca backend; jangan menaruhnya di frontend, `.env` Vite, atau Git. Atur `payment_mode` menjadi `sandbox` di `config.php`, lalu berikan sandbox Server Key melalui environment proses backend sebagai `MIDTRANS_SERVER_KEY`. Backend menolak key yang bukan berawalan `SB-Mid-server-` dan hanya menghubungi endpoint sandbox. Konfigurasi `frontend_url` ke alamat Vite lokal (default `http://127.0.0.1:5173`).
+Pembayaran Premium dan booking jasa memakai Midtrans Snap dengan hosted checkout. Server Key hanya dibaca backend; jangan menaruhnya di frontend, `.env` Vite, atau Git. Atur `payment_mode` menjadi `sandbox` di `config.php`, lalu berikan sandbox Server Key melalui environment proses backend sebagai `MIDTRANS_SERVER_KEY`. Ambil Server Key dari dashboard Midtrans mode Sandbox (akun lama berawalan `SB-Mid-server-`, akun baru bisa `Mid-server-`). Backend hanya menghubungi endpoint sandbox, sehingga tidak ada dana sungguhan yang diproses. Konfigurasi `frontend_url` ke alamat Vite lokal (default `http://127.0.0.1:5173`).
 
 Contoh PowerShell untuk menjalankan API:
 

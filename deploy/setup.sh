@@ -51,8 +51,8 @@ else
     mail_from=$(ask "Email pengirim" "$mail_user")
 
     echo; echo "Server Key Midtrans Sandbox (Dashboard Midtrans > Settings > Access Keys, mode Sandbox)."
-    midtrans_key=$(ask_secret "Server Key (SB-Mid-server-...)")
-    case "$midtrans_key" in SB-Mid-server-*) ;; *) fail "Server Key harus berawalan SB-Mid-server- (Sandbox).";; esac
+    midtrans_key=$(ask_secret "Server Key Sandbox")
+    case "$midtrans_key" in SB-Mid-server-*|Mid-server-*) ;; *) fail "Server Key Midtrans tidak valid (ambil dari dashboard mode Sandbox).";; esac
 
     umask 077
     cat > "$ENV_FILE" <<EOF

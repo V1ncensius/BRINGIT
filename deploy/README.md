@@ -66,7 +66,7 @@ This deployment can serve a demo or user-acceptance environment over HTTPS, but 
 | Scheduler (deadline, pengingat, cleanup) | Railway Cron (Dockerfile sama) | `bringit-backend` |
 | Frontend React | Vercel (atau Netlify) | `bringit-frontend` |
 
-Pembayaran tetap Midtrans **Sandbox**. Siapkan: akun GitHub (repo ini), akun Railway, akun Vercel, Gmail + App Password (SMTP), dan Server Key Midtrans Sandbox (`SB-Mid-server-...`).
+Pembayaran tetap Midtrans **Sandbox**. Siapkan: akun GitHub (repo ini), akun Railway, akun Vercel, Gmail + App Password (SMTP), dan Server Key Midtrans dari dashboard mode **Sandbox** (`SB-Mid-server-...` atau `Mid-server-...` pada akun baru).
 
 ### 1. Railway — database
 
