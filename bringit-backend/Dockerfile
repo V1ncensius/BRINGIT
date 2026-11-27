@@ -21,4 +21,9 @@ RUN chown -R www-data:www-data /var/www/html \
     && mkdir -p /var/www/html/storage \
     && chown www-data:www-data /var/www/html/storage
 
+COPY docker-entrypoint.sh /usr/local/bin/bringit-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/bringit-entrypoint && chmod +x /usr/local/bin/bringit-entrypoint
+
 EXPOSE 80
+ENTRYPOINT ["bringit-entrypoint"]
+CMD ["apache2-foreground"]
