@@ -7,6 +7,20 @@ foreach (glob(__DIR__ . '/../src/Core/*.php') as $file) require_once $file;
 function migration_checksum($file) { return hash('sha256', str_replace("\r\n", "\n", file_get_contents($file))); }
 
 $db = Database::pdo();
+// Fresh managed database (e.g. Railway MySQL): import the base schema once before migrations.
+// Only runs when the core `users` table is absent, so existing data is never reset.
+$hasUsers = Database::one("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='users'");
+if (!$hasUsers && !(isset($argv[1]) && strpos($argv[1], '--baseline=') === 0)) {
+    $schema = preg_replace('/^\s*--.*$/m', '', file_get_contents(dirname(__DIR__) . '/database/schema.sql'));
+    try {
+        foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) $db->exec($statement);
+        fwrite(STDOUT, "Skema dasar (schema.sql) diimpor ke database kosong.\n");
+    } catch (Throwable $error) {
+        fwrite(STDERR, "Impor schema.sql gagal: {$error->getMessage()}\n");
+        exit(1);
+    }
+}
+
 $db->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
     migration VARCHAR(120) PRIMARY KEY,
     checksum CHAR(64) NOT NULL,

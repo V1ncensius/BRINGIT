@@ -13,6 +13,8 @@ The included Caddy edge profile obtains HTTPS certificates automatically when th
 
 ## First deployment
 
+Quick path: on a fresh Ubuntu/Debian VPS, clone the repository and run `sudo bash deploy/setup.sh`. The script installs Docker if needed, opens ports 80/443 in ufw, asks for the domain, SMTP and Midtrans Sandbox key, generates the database and JWT secrets on the server, starts the stack, waits for the API health check, and optionally creates the first administrator. The manual steps below do the same thing.
+
 From the repository root:
 
     cp deploy/.env.example deploy/.env
