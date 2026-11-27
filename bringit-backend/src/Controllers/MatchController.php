@@ -120,6 +120,12 @@ class MatchController
         if (!in_array($m['status'], ['scheduled', 'result_pending'], true)) {
             Http::fail(409, 'Hasil hanya bisa diinput untuk pertandingan terjadwal.');
         }
+        // UC-06 prasyarat: waktu pertandingan telah lewat (jam mulai + durasi).
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d H.i', $m['match_date'] . ' ' . str_replace(':', '.', substr((string) $m['match_time'], 0, 5)), $tz);
+        if ($start && $start->modify('+' . max(0, (int) $m['duration']) . ' minutes') > new DateTimeImmutable('now', $tz)) {
+            Http::fail(409, 'Hasil dapat diinput setelah pertandingan selesai.', ['code' => 'MATCH_NOT_FINISHED']);
+        }
         $b = Http::body();
         $mineScore = filter_var($b['my_score'] ?? null, FILTER_VALIDATE_INT);
         $oppScore = filter_var($b['opponent_score'] ?? null, FILTER_VALIDATE_INT);

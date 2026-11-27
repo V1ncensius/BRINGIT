@@ -15,13 +15,14 @@ class TeamController
         Auth::require();
         $t = self::fullTeam(Auth::team()['id']);
         $u = Database::one('SELECT name, email, phone FROM users WHERE id = ?', [Auth::$user['id']]);
+        $premium = (bool) Database::one("SELECT id FROM subscriptions WHERE team_id=? AND status='active' AND end_date>=CURDATE() LIMIT 1", [$t['id']]);
         $summaries = [];
         foreach ($t['sports'] as $sid) {
             [$w, $d, $l] = P::record($t['id'], $sid);
             $played = $w + $d + $l;
             $summaries[] = [
                 'sport' => P::sportName($sid),
-                'elo' => P::elo($t['id'], $sid),
+                'elo' => $premium ? P::elo($t['id'], $sid) : null,
                 'played' => $played,
                 'win_rate' => $played ? (int) round($w / $played * 100) : 0,
             ];
@@ -49,7 +50,8 @@ class TeamController
             }, $t['players_list']),
             'joined' => $t['joined'],
             'verified' => (bool) $t['verified'],
-            'is_premium' => false,
+            'is_premium' => $premium,
+            'violations' => P::violations($t['id']),
             'summary' => $summaries,
         ];
     }
@@ -149,13 +151,14 @@ class TeamController
         }
         $history = Database::all('SELECT delta FROM elo_history WHERE team_id=? AND sport_category_id=? ORDER BY created_at DESC,id DESC LIMIT 1', [$mine['id'], $sid]);
         $premium = Database::one("SELECT id FROM subscriptions WHERE team_id=? AND status='active' AND end_date>=CURDATE() LIMIT 1", [$mine['id']]);
+        // SRS 1.3: rating dan ranking ELO hanya untuk tim Premium.
         return [
             'sport' => P::sportName($sid),
             'played' => $w + $d + $l,
             'wins' => $w, 'draws' => $d, 'losses' => $l,
-            'elo' => P::elo($mine['id'], $sid),
-            'elo_last_delta' => (int) ($history[0]['delta'] ?? 0),
-            'rank' => $rank,
+            'elo' => $premium ? P::elo($mine['id'], $sid) : null,
+            'elo_last_delta' => $premium ? (int) ($history[0]['delta'] ?? 0) : 0,
+            'rank' => $premium ? $rank : null,
             'total_teams' => count($rows),
             'city' => $mine['city'],
             'is_premium' => (bool) $premium,

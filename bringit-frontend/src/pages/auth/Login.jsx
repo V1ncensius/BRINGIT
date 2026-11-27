@@ -45,7 +45,7 @@ export default function Login() {
       const u = await login(form.email.trim(), form.password, form.remember);
       nav(loc.state?.from || ROLE_HOME[u.role] || '/', { replace: true });
     } catch (err) {
-      setAlert({ message: err.message, unverified: ['UNVERIFIED', 'EMAIL_UNVERIFIED'].includes(err.errors?.code) });
+      setAlert({ message: err.message, unverified: ['UNVERIFIED', 'EMAIL_UNVERIFIED'].includes(err.errors?.code), locked: err.errors?.code === 'LOGIN_LOCKED' });
     } finally {
       setBusy(false);
     }
@@ -80,6 +80,11 @@ export default function Login() {
             {alert.unverified && (
               <button onClick={resend} className="mt-1 block font-semibold underline">
                 Kirim ulang tautan verifikasi
+              </button>
+            )}
+            {alert.locked && (
+              <button type="button" onClick={() => { setForgotEmail(form.email); setForgot(true); }} className="mt-1 block font-semibold underline">
+                Atur ulang kata sandi
               </button>
             )}
           </div>

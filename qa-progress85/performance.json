@@ -1,0 +1,20 @@
+{
+    "results": 50,
+    "times_ms": [
+        153.3,
+        160.1,
+        172.2,
+        173.9,
+        180.8,
+        181,
+        203.4,
+        206.6,
+        242.7,
+        275.6
+    ],
+    "average_ms": 194.9,
+    "max_ms": 275.6,
+    "p95_ms": 242.7,
+    "index": "idx_teams_city_verified",
+    "estimated_rows": 50
+}

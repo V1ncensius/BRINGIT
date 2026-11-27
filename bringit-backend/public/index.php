@@ -91,7 +91,6 @@ $router->on('GET', '/api/admin/disputes', function () { return AdminController::
 $router->on('PATCH', '/api/admin/disputes/:id', function ($p) { return AdminController::resolveDispute($p); });
 $router->on('GET', '/api/admin/plans', function () { return AdminController::plans(); });
 $router->on('PUT', '/api/admin/plans/:id', function ($p) { return AdminController::savePlan($p); });
-$router->on('GET', '/api/settings/commission', function () { return AdminController::commission(); });
 $router->on('PUT', '/api/admin/commission', function () { return AdminController::saveCommission(); });
 $router->on('POST', '/api/admin/sports', function () { return AdminController::addSport(); });
 $router->on('PATCH', '/api/admin/sports/:id', function ($p) { return AdminController::toggleSport($p); });

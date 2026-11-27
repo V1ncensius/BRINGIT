@@ -132,13 +132,19 @@ export default function TeamDashboard() {
       <section className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Statistik tim">
         <StatCard loading={!s} label="Pertandingan" value={s?.played} note={s && `Musim ini · ${s.sport}`} />
         <StatCard loading={!s} label="Kemenangan" value={s?.wins} note={s && `${s.wins} menang · ${s.draws} seri · ${s.losses} kalah`} />
+        {/* SRS 1.3: ELO dan ranking hanya untuk tim Premium */}
         <StatCard
           loading={!s}
           label={`ELO ${s?.sport?.toLowerCase() || ''}`}
-          value={s && num(s.elo)}
-          note={s && (s.elo_last_delta ? `${s.elo_last_delta > 0 ? '+' : ''}${s.elo_last_delta} dari pertandingan terakhir` : 'Rating awal')}
+          value={s && (s.is_premium ? num(s.elo) : 'Premium')}
+          note={s && (!s.is_premium ? 'Aktifkan Premium untuk rating ELO' : s.elo_last_delta ? `${s.elo_last_delta > 0 ? '+' : ''}${s.elo_last_delta} dari pertandingan terakhir` : 'Rating awal')}
         />
-        <StatCard loading={!s} label={`Peringkat ${s?.city || ''}`} value={s && `#${s.rank}`} note={s && `Dari ${s.total_teams} tim ${s.sport.toLowerCase()}`} />
+        <StatCard
+          loading={!s}
+          label={`Peringkat ${s?.city || ''}`}
+          value={s && (s.is_premium ? `#${s.rank}` : 'Premium')}
+          note={s && (s.is_premium ? `Dari ${s.total_teams} tim ${s.sport.toLowerCase()}` : 'Leaderboard khusus tim Premium')}
+        />
       </section>
 
       <section className="mt-6 grid gap-6 xl:grid-cols-[1fr_356px]">

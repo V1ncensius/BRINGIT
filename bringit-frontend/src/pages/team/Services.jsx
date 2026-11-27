@@ -58,30 +58,32 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
   const [f, setF] = useState({});
   const [checkout, setCheckout] = useState(null);
 
+  // Slot hanya boleh dipilih pada tanggal pertandingan yang dipesan.
+  const pickFor = (m) => {
+    const times = provider.slots.filter((s) => s.date === m?.match_date);
+    return {
+      match_id: m ? String(m.id) : '',
+      date: times.length ? m.match_date : '',
+      time: times.find((s) => s.time === m?.time)?.time || times[0]?.time || '',
+      location: m?.location || '',
+    };
+  };
+
   useEffect(() => {
     const m = matches.find((x) => String(x.id) === String(preselectMatch)) || matches[0];
-    const mDate = m?.proposal?.date || m?.match_date;
-    const date = slotDates.includes(filterDate) ? filterDate : slotDates.includes(mDate) ? mDate : slotDates[0] || '';
-    const times = provider.slots.filter((s) => s.date === date);
-    const mTime = m?.proposal?.time || m?.time;
-    setF({
-      match_id: m ? String(m.id) : '',
-      date,
-      time: times.find((s) => s.time === mTime)?.time || times[0]?.time || '',
-      location: m?.proposal?.location || m?.location || '',
-    });
-  }, [provider.id, matches, preselectMatch, slotDates, filterDate, provider.slots]);
+    setF(pickFor(m));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider.id, matches, preselectMatch, provider.slots]);
 
-  const times = provider.slots.filter((s) => s.date === f.date);
+  const selectedMatch = matches.find((x) => String(x.id) === String(f.match_id));
+  const times = provider.slots.filter((s) => selectedMatch && s.date === selectedMatch.match_date);
   const fee = Math.round((provider.rate * (commission?.team_fee ?? 5)) / 100);
   const availableOn = slotDates.includes(filterDate) ? filterDate : null;
 
-  const onMatch = (id) => {
-    const m = matches.find((x) => String(x.id) === id);
-    setF((s) => ({ ...s, match_id: id, location: m ? m.proposal?.location || m.location : s.location }));
-  };
+  const onMatch = (id) => setF(pickFor(matches.find((x) => String(x.id) === id)));
 
   const book = async () => {
+    if (!f.match_id) return toast('Pilih pertandingan terjadwal terlebih dahulu.', 'error');
     if (!f.date || !f.time) return toast(`Tidak ada ${TYPE_LABEL[provider.type].toLowerCase()} tersedia pada jadwal tersebut.`, 'error');
     if (!f.location.trim()) return toast('Lokasi wajib diisi.', 'error');
     const res = await run('book', () => bookingService.create({ provider_id: provider.id, ...f }), { success: null });
@@ -122,35 +124,37 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
 
       <div className="divider my-6" />
       <h3 className="mb-4 text-lg font-semibold">Pesan untuk pertandingan</h3>
-      {!provider.slots.length ? (
-        <p className="text-[15px] text-muted">Tidak ada {TYPE_LABEL[provider.type].toLowerCase()} tersedia. Pilih penyedia lain.</p>
+      {!matches.length ? (
+        <p className="text-[15px] text-muted">
+          Belum ada pertandingan terjadwal. Jasa {TYPE_LABEL[provider.type].toLowerCase()} dipesan untuk pertandingan yang sudah dijadwalkan.{' '}
+          <Link to="/tim/cari-lawan" className="text-white underline">Cari lawan sparring</Link>
+        </p>
       ) : (
         <>
           <div className="space-y-4">
             <Select label="Pertandingan" value={f.match_id || ''} onChange={(e) => onMatch(e.target.value)}>
-              {matches.length === 0 && <option value="">Tanpa pertandingan terjadwal</option>}
               {matches.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.team_a.name} vs {m.team_b.name}
+                  {m.team_a.name} vs {m.team_b.name} · {dateShort(m.match_date)} {m.time}
                 </option>
               ))}
             </Select>
-            <div className="grid grid-cols-2 gap-3">
-              <Select label="Tanggal" value={f.date || ''} onChange={(e) => setF({ ...f, date: e.target.value, time: provider.slots.find((s) => s.date === e.target.value)?.time || '' })}>
-                {slotDates.map((d) => (
-                  <option key={d} value={d}>
-                    {dateShort(d)}
-                  </option>
-                ))}
-              </Select>
-              <Select label="Waktu" value={f.time || ''} onChange={(e) => setF({ ...f, time: e.target.value })}>
-                {times.map((s) => (
-                  <option key={s.id} value={s.time}>
-                    {timeRange(s.time, s.duration)}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            {!times.length ? (
+              <p className="rounded-md bg-ink-750 px-3 py-2 text-[15px] text-muted">
+                Tidak ada {TYPE_LABEL[provider.type].toLowerCase()} tersedia pada {selectedMatch ? dateShort(selectedMatch.match_date) : 'tanggal pertandingan'}. Pilih penyedia lain.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Tanggal" value={dateShort(selectedMatch.match_date)} readOnly />
+                <Select label="Waktu" value={f.time || ''} onChange={(e) => setF({ ...f, time: e.target.value })}>
+                  {times.map((s) => (
+                    <option key={s.id} value={s.time}>
+                      {timeRange(s.time, s.duration)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <Input label="Lokasi" value={f.location || ''} onChange={(e) => setF({ ...f, location: e.target.value })} />
           </div>
           <div className="divider my-5" />
@@ -268,12 +272,13 @@ export default function Services() {
   const [reviewTarget, setReviewTarget] = useState(null);
   const panelRef = useRef(null);
 
-  const matches = useMemo(() => (active.data || []).filter((m) => ['proposed', 'scheduled'].includes(m.status)), [active.data]);
+  // UC-09/UC-10: jasa dipesan untuk pertandingan yang sudah terjadwal.
+  const matches = useMemo(() => (active.data || []).filter((m) => m.status === 'scheduled'), [active.data]);
 
   useEffect(() => {
     if (team.data && active.data && !filter) {
       const m = matches.find((x) => String(x.id) === preMatch) || matches[0];
-      setFilter({ city: team.data.city, sport: m?.sport || team.data.primary_sport_name, date: m?.proposal?.date || m?.match_date || '' });
+      setFilter({ city: team.data.city, sport: m?.sport || team.data.primary_sport_name, date: m?.match_date || '' });
     }
   }, [team.data, active.data, filter, matches, preMatch]);
 

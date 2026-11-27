@@ -56,7 +56,7 @@ export function VerificationPanel({ onChanged }) {
   }, [list.data, sel]);
 
   const decide = async (action) => {
-    if (action === 'reject' && !reason.trim()) return toast('Tuliskan alasan penolakan.', 'error');
+    if (action !== 'approve' && !reason.trim()) return toast(action === 'request_info' ? 'Tuliskan data yang perlu dilengkapi.' : 'Tuliskan alasan penolakan.', 'error');
     const ok = await run(action, () => adminService.verify(sel.id, action, reason));
     if (ok) {
       setRejecting(false);
@@ -113,8 +113,9 @@ export function VerificationPanel({ onChanged }) {
                   {sel.name} · {ROLE_LABEL[sel.role]}
                 </p>
                 <p className="mt-1 text-[13px] text-muted">
-                  {sel.note || sel.document} · {sel.city} · Diajukan {dayMonth(sel.created_at)}
+                  {sel.document} · {sel.city} · Diajukan {dayMonth(sel.created_at)}
                 </p>
+                {sel.note && <p className="mt-1 text-[13px] text-warn">Diminta melengkapi: {sel.note}</p>}
                 <p className="mt-1 text-[13px] text-muted">{sel.email}</p>
                 <p className={`mt-1 text-[13px] ${sel.email_verified ? 'text-brand' : 'text-danger'}`}>{sel.email_verified ? 'Email terverifikasi' : 'Email belum diverifikasi; persetujuan akun dikunci'}</p>
                 {sel.role !== 'team' && <div className="mt-3 space-y-2">
@@ -127,7 +128,10 @@ export function VerificationPanel({ onChanged }) {
                 <Button size="sm" className="px-4 py-2.5" onClick={() => decide('approve')} loading={busy === 'approve'} disabled={!!busy || !sel.email_verified || !requirementsReady}>
                   Verifikasi
                 </Button>
-                <Button size="sm" variant="secondary" className="px-4 py-2.5" onClick={() => setRejecting(true)} disabled={!!busy}>
+                <Button size="sm" variant="secondary" className="px-4 py-2.5" onClick={() => setRejecting('request_info')} disabled={!!busy}>
+                  Minta data
+                </Button>
+                <Button size="sm" variant="secondary" className="px-4 py-2.5" onClick={() => setRejecting('reject')} disabled={!!busy}>
                   Tolak
                 </Button>
               </div>
@@ -136,17 +140,24 @@ export function VerificationPanel({ onChanged }) {
         </>
       )}
       <Modal
-        open={rejecting}
+        open={!!rejecting}
         onClose={() => setRejecting(false)}
-        title={`Tolak verifikasi ${sel?.name || ''}`}
+        title={rejecting === 'request_info' ? `Minta data tambahan dari ${sel?.name || ''}` : `Tolak verifikasi ${sel?.name || ''}`}
         footer={
           <>
             <button className="btn-secondary" onClick={() => setRejecting(false)}>Batal</button>
-            <Button onClick={() => decide('reject')} loading={busy === 'reject'}>Kirim penolakan</Button>
+            <Button onClick={() => decide(rejecting || 'reject')} loading={busy === rejecting}>{rejecting === 'request_info' ? 'Kirim permintaan' : 'Kirim penolakan'}</Button>
           </>
         }
       >
-        <Textarea label="Alasan penolakan" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: foto lisensi tidak terbaca, mohon unggah ulang." hint="Alasan akan muncul dalam notifikasi akun pengguna." />
+        <Textarea
+          label={rejecting === 'request_info' ? 'Data yang perlu dilengkapi' : 'Alasan penolakan'}
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Contoh: foto lisensi tidak terbaca, mohon unggah ulang."
+          hint={rejecting === 'request_info' ? 'Akun tetap menunggu verifikasi; pengguna diberi tahu lewat notifikasi.' : 'Penolakan bersifat final; alasan muncul saat pengguna mencoba masuk.'}
+        />
       </Modal>
     </section>
   );
@@ -272,11 +283,17 @@ export function DisputePanel({ onChanged }) {
   const [busy, run] = useAction(toast);
   const list = useAsync(() => adminService.disputes(), []);
   const [scores, setScores] = useState({});
+  const [violations, setViolations] = useState({});
+  const toggleViolation = (disputeId, teamId) =>
+    setViolations((v) => {
+      const cur = v[disputeId] || [];
+      return { ...v, [disputeId]: cur.includes(teamId) ? cur.filter((x) => x !== teamId) : [...cur, teamId] };
+    });
 
   const resolve = async (d) => {
     const s = scores[d.id] || { a: d.report_a?.score_a ?? '', b: d.report_a?.score_b ?? '' };
     if (s.a === '' || s.b === '') return toast('Isi skor keputusan.', 'error');
-    const ok = await run(`r-${d.id}`, () => adminService.resolveDispute(d.id, { score_a: Number(s.a), score_b: Number(s.b) }));
+    const ok = await run(`r-${d.id}`, () => adminService.resolveDispute(d.id, { score_a: Number(s.a), score_b: Number(s.b), violation_team_ids: violations[d.id] || [] }));
     if (ok) {
       list.reload();
       onChanged?.();
@@ -330,6 +347,19 @@ export function DisputePanel({ onChanged }) {
                     Minta data tambahan
                   </Button>
                 </div>
+                <fieldset className="mt-3 flex flex-wrap items-center gap-4 text-[13px] text-muted">
+                  <legend className="sr-only">Catat pelanggaran</legend>
+                  <span>Catat pelanggaran (tim tetap menolak keputusan):</span>
+                  {[
+                    [d.match.team_a_id, d.match.team_a],
+                    [d.match.team_b_id, d.match.team_b],
+                  ].map(([id, name]) => (
+                    <label key={id} className="inline-flex cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={(violations[d.id] || []).includes(id)} onChange={() => toggleViolation(d.id, id)} />
+                      {name}
+                    </label>
+                  ))}
+                </fieldset>
               </li>
             );
           })}

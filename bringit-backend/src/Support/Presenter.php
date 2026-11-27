@@ -62,6 +62,14 @@ class P
         return [$w, $d, $l];
     }
 
+    /** Catatan pelanggaran tim dari sengketa (UC-18). */
+    public static function violations($teamId)
+    {
+        return array_map(function ($v) {
+            return ['note' => $v['note'], 'created_at' => $v['created_at']];
+        }, Database::all('SELECT note, created_at FROM team_violations WHERE team_id = ? ORDER BY created_at DESC, id DESC', [(int) $teamId]));
+    }
+
     public static function initials($name)
     {
         $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
@@ -110,6 +118,7 @@ class P
             'losses' => $l,
             'played' => $w + $d + $l,
             'verified' => (bool) $t['verified'],
+            'violation_count' => (int) (Database::one('SELECT COUNT(*) c FROM team_violations WHERE team_id = ?', [$t['id']])['c'] ?? 0),
             'captain' => $captain ? $captain['name'] : null,
             'about' => $t['about'],
             'availability' => $t['schedule'],
