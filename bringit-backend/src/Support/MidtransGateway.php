@@ -9,7 +9,7 @@ class MidtransGateway
         if (($config['payment_mode'] ?? '') !== 'sandbox') {
             throw new RuntimeException('Midtrans hanya diaktifkan untuk mode sandbox pada konfigurasi ini.');
         }
-        if ($key === '' || strpos($key, 'SB-Mid-server-') !== 0) {
+        if ($key === '' || !preg_match('/^(SB-)?Mid-server-/', $key)) {
             throw new RuntimeException('Server Key Midtrans sandbox belum dikonfigurasi.');
         }
         if (!extension_loaded('curl')) {

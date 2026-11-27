@@ -14,7 +14,7 @@ if ($appEnv === 'production') {
     if ($env('DB_PASSWORD') === '') throw new RuntimeException('DB_PASSWORD wajib diisi pada production.');
     if ($env('MAIL_HOST') === '' || !filter_var($env('MAIL_FROM_EMAIL'), FILTER_VALIDATE_EMAIL)) throw new RuntimeException('MAIL_HOST dan MAIL_FROM_EMAIL wajib dikonfigurasi pada production.');
     if (strpos((string) $env('CORS_ORIGIN'), 'https://') !== 0 || strpos((string) $env('FRONTEND_URL'), 'https://') !== 0) throw new RuntimeException('CORS_ORIGIN dan FRONTEND_URL wajib memakai HTTPS pada production.');
-    if ($paymentMode !== 'sandbox' || strpos((string) $env('MIDTRANS_SERVER_KEY'), 'SB-Mid-server-') !== 0) throw new RuntimeException('Rilis ini hanya mendukung Midtrans Sandbox; konfigurasi Server Key sandbox wajib diisi.');
+    if ($paymentMode !== 'sandbox' || !preg_match('/^(SB-)?Mid-server-/', (string) $env('MIDTRANS_SERVER_KEY'))) throw new RuntimeException('Rilis ini hanya mendukung Midtrans Sandbox; konfigurasi Server Key sandbox wajib diisi.');
 }
 
 return [
