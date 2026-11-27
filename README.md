@@ -76,11 +76,10 @@ Untuk menguji masa berlaku transaksi yang lebih singkat, backend menerima `MIDTR
 
 - [README backend: konfigurasi, migration, notifikasi, refund, dan scheduler](bringit-backend/README.md)
 - [README frontend: struktur UI dan kontrak API](bringit-frontend/README.md)
-- [Laporan pengujian terhadap SRS/SDD](HASIL-UJI-SRS-2026-11-23.md)
 - Dokumen SRS/SDD lengkap dikelola terpisah dan tidak disertakan dalam commit ini.
 
-Laporan QA mencatat skenario yang lulus dan batas pengukurannya. Uji performa yang tercatat menggunakan dataset lokal 50 tim; itu bukan bukti kapasitas produksi atau uptime berkelanjutan. Naskah legal resmi dan kebijakan retensi organisasi tetap perlu ditetapkan.
+Uji performa yang tercatat menggunakan dataset lokal 50 tim; itu bukan bukti kapasitas produksi atau uptime berkelanjutan. Naskah legal resmi dan kebijakan retensi organisasi tetap perlu ditetapkan.
 
 ## Deployment
 
-Stack Docker, Caddy/HTTPS, health check, backup, dan scheduler dijelaskan di [README deployment](deploy/README.md). Konfigurasi aplikasi saat ini mengunci pembayaran ke Midtrans Sandbox dan belum menerima pembayaran sungguhan.
+Stack Docker (VPS) maupun Railway + Vercel (tanpa VPS) dijelaskan di [README deployment](deploy/README.md). Konfigurasi aplikasi saat ini mengunci pembayaran ke Midtrans Sandbox dan belum menerima pembayaran sungguhan.

@@ -1,4 +1,4 @@
-// Saklar cakupan progres (lihat PANDUAN-PROGRES-30.md 6.3).
+// Saklar cakupan progres (VITE_SCOPE).
 // VITE_SCOPE=progress30 -> alur inti tim UC-01..UC-06.
 // VITE_SCOPE=progress50 -> alur tim + profil penyedia UC-12/15 + administrasi UC-18/19.
 // VITE_SCOPE=full      -> semua halaman yang tersedia.
