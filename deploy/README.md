@@ -140,13 +140,7 @@ Memakai Netlify? Base directory `bringit-frontend`; `netlify.toml` sudah tersedi
 
 ### 5. Admin pertama
 
-Install Railway CLI (`npm i -g @railway/cli`), lalu dari folder repo:
-
-```
-railway login
-railway link            # pilih project & layanan backend
-railway ssh -- env ADMIN_EMAIL=admin@contoh.com ADMIN_NAME="BRINGIT Admin" ADMIN_PASSWORD="password-minimal-16-karakter" php bin/create_admin.php
-```
+Di layanan backend Railway → **Variables**, tambahkan `ADMIN_EMAIL`, `ADMIN_NAME`, dan `ADMIN_PASSWORD` (minimal 16 karakter). Railway otomatis redeploy dan skrip start membuat akun admin (akun yang sudah ada tidak diubah). Setelah berhasil login, **hapus `ADMIN_PASSWORD`** dari Variables.
 
 Jangan jalankan skrip seed di database ini (berisi akun demo).
 

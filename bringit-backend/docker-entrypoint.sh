@@ -10,4 +10,11 @@ if [ "${RUN_MIGRATIONS_ON_START:-0}" = "1" ]; then
     php /var/www/html/bin/migrate.php
 fi
 
+# Optional first-admin bootstrap for platforms without shell access: set ADMIN_EMAIL and
+# ADMIN_PASSWORD (16+ chars) in the dashboard, deploy once, then remove ADMIN_PASSWORD.
+# An existing account is never modified.
+if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
+    php /var/www/html/bin/create_admin.php || true
+fi
+
 exec "$@"
