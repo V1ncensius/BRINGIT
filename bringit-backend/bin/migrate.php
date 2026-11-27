@@ -6,6 +6,17 @@ foreach (glob(__DIR__ . '/../src/Core/*.php') as $file) require_once $file;
 // Checksum is line-ending neutral so Windows (CRLF) and Linux (LF) checkouts match.
 function migration_checksum($file) { return hash('sha256', str_replace("\r\n", "\n", file_get_contents($file))); }
 
+// `ALTER TABLE t ADD COLUMN IF NOT EXISTS c ...` is MariaDB-only. Run it portably on MySQL 8 too
+// (Railway, Docker mysql:8.4) by checking information_schema, without editing applied migration files.
+function migration_exec(PDO $db, $statement) {
+    if (preg_match('/^ALTER\s+TABLE\s+`?(\w+)`?\s+ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\s+`?(\w+)`?\s+(.*)$/is', $statement, $m)) {
+        $exists = Database::one('SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?', [$m[1], $m[2]]);
+        if ($exists) return;
+        $statement = "ALTER TABLE `{$m[1]}` ADD COLUMN `{$m[2]}` {$m[3]}";
+    }
+    $db->exec($statement);
+}
+
 $db = Database::pdo();
 // Fresh managed database (e.g. Railway MySQL): import the base schema once before migrations.
 // Only runs when the core `users` table is absent, so existing data is never reset.
@@ -65,7 +76,7 @@ foreach ($files as $file) {
     $sql = preg_replace('/^\s*--.*$/m', '', file_get_contents($file));
     $statements = array_filter(array_map('trim', explode(';', $sql)));
     try {
-        foreach ($statements as $statement) $db->exec($statement);
+        foreach ($statements as $statement) migration_exec($db, $statement);
         Database::run('INSERT INTO schema_migrations (migration,checksum) VALUES (?,?)', [$name,$checksum]);
         fwrite(STDOUT, "Applied {$name}\n");
         $count++;
