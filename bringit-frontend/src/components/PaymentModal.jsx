@@ -58,8 +58,9 @@ export default function PaymentModal({ checkout, onClose, onResult }) {
             </span>
           </div>
           <div className="grid place-items-center rounded-lg border border-ink-600 bg-ink-900 py-6">
-            <QrCode size={96} className="text-zinc-200" />
-            <p className="mt-3 text-sm text-muted">{payment.method} Â· {payment.code}</p>
+            <QrCode size={96} className="text-zinc-200" aria-hidden="true" />
+            <p className="mt-2 text-xs text-muted">Ilustrasi, bukan kode QR yang bisa dipindai. Gunakan tombol Bayar di bawah.</p>
+            <p className="mt-3 text-sm text-muted">{payment.method} · {payment.code}</p>
           </div>
           <div>
             <SummaryRow label="Untuk" value={payment.booking_code} />
@@ -67,7 +68,7 @@ export default function PaymentModal({ checkout, onClose, onResult }) {
             <div className="divider my-2" />
             <SummaryRow label="Total" value={rupiah(payment.amount)} strong />
           </div>
-          <p className="text-[13px] text-muted">Menutup jendela ini menyimpan transaksi sebagai â€œmenunggu pembayaranâ€ dan dapat dilanjutkan nanti.</p>
+          <p className="text-[13px] text-muted">Menutup jendela ini menyimpan transaksi sebagai “menunggu pembayaran” dan dapat dilanjutkan nanti.</p>
         </div>
       )}
     </Modal>
