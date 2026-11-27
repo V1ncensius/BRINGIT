@@ -39,7 +39,7 @@ class AdminController
     {
         self::user();
         $rows = Database::all(
-            "SELECT u.id,u.name person,u.email,u.role,u.email_verified,u.created_at,
+            "SELECT u.id,u.name person,u.email,u.role,u.email_verified,u.created_at,u.verification_note,
                     t.team_name,t.city team_city,p.city provider_city,p.license,p.portfolio,d.file_name document_file_name
              FROM users u
              LEFT JOIN teams t ON t.user_id=u.id
@@ -77,7 +77,7 @@ class AdminController
                 'document_file_name' => $u['document_file_name'],
                 'verification_files' => $files,
                 'verification_requirements' => $requirements,
-                'note' => '',
+                'note' => (string) ($u['verification_note'] ?? ''),
                 'city' => $isTeam ? ($u['team_city'] ?: '-') : ($u['provider_city'] ?: '-'),
                 'created_at' => $u['created_at'],
             ];
@@ -92,8 +92,19 @@ class AdminController
         if (!$target) Http::fail(404, 'Akun tidak ditemukan.');
         if ($target['status'] !== 'pending') Http::fail(409, 'Akun ini sudah ditinjau.');
         if (!in_array($target['role'], ['team','referee','photographer'], true)) Http::fail(422, 'Peran akun tidak dapat diverifikasi.');
-        $approve = ($body['action'] ?? '') === 'approve';
-        if (!$approve && ($body['action'] ?? '') !== 'reject') Http::fail(422, 'Aksi verifikasi tidak dikenal.');
+        $action = (string) ($body['action'] ?? '');
+        // UC-12/15/18: data belum cukup -> minta pengguna melengkapi, status tetap menunggu verifikasi.
+        if ($action === 'request_info') {
+            $note = trim(is_string($body['reason'] ?? null) ? $body['reason'] : '');
+            if ($note === '') Http::fail(422, 'Tuliskan data yang perlu dilengkapi.', ['reason' => 'Tuliskan data yang perlu dilengkapi.']);
+            $note = mb_substr($note, 0, 500);
+            Database::run('UPDATE users SET verification_note=? WHERE id=?', [$note, $target['id']]);
+            if ($target['role'] !== 'team') Database::run('UPDATE provider_profiles SET verification_note=? WHERE user_id=?', [$note, $target['id']]);
+            Notifier::toUser($target['id'], 'Admin meminta data tambahan untuk verifikasi: ' . mb_substr($note, 0, 150), $target['role'] === 'team' ? '/tim/profil' : '/penyedia/profil');
+            return ['message' => 'Permintaan kelengkapan data dikirim ke pengguna.', 'admin_id' => (int) $admin['id']];
+        }
+        $approve = $action === 'approve';
+        if (!$approve && $action !== 'reject') Http::fail(422, 'Aksi verifikasi tidak dikenal.');
         if ($approve && !(int) $target['email_verified']) Http::fail(409, 'Email akun belum diverifikasi oleh pemiliknya.');
         if ($approve && $target['role'] === 'referee') {
             $profile = Database::one('SELECT specialization FROM provider_profiles WHERE user_id=?', [$target['id']]);
@@ -110,7 +121,7 @@ class AdminController
         $reason = trim(is_string($body['reason'] ?? null) ? $body['reason'] : '');
         if (!$approve && $reason === '') Http::fail(422, 'Alasan penolakan wajib diisi.', ['reason' => 'Tuliskan alasan penolakan.']);
         $status = $approve ? 'verified' : 'rejected';
-        Database::run('UPDATE users SET status=? WHERE id=?', [$status, $target['id']]);
+        Database::run('UPDATE users SET status=?,verification_note=? WHERE id=?', [$status, $approve ? '' : mb_substr($reason, 0, 500), $target['id']]);
         if ($target['role'] === 'team') {
             Database::run('UPDATE teams SET verified=? WHERE user_id=?', [$approve ? 1 : 0, $target['id']]);
         } else {
@@ -299,7 +310,7 @@ class AdminController
             return [
                 'id' => (int) $d['id'], 'code' => $d['code'], 'match_id' => (int) $d['match_id'],
                 'description' => $d['description'], 'status' => $d['status'], 'created_at' => $d['created_at'],
-                'match' => ['code' => $d['match_code'], 'date' => $d['match_date'], 'sport' => P::sportName($d['sport_category_id']), 'team_a' => $d['team_a'], 'team_b' => $d['team_b']],
+                'match' => ['code' => $d['match_code'], 'date' => $d['match_date'], 'sport' => P::sportName($d['sport_category_id']), 'team_a' => $d['team_a'], 'team_b' => $d['team_b'], 'team_a_id' => (int) $d['team_a_id'], 'team_b_id' => (int) $d['team_b_id']],
                 'report_a' => $reportA, 'report_b' => $reportB,
             ];
         }, $rows);
@@ -320,9 +331,17 @@ class AdminController
         $scoreA = filter_var($body['score_a'] ?? null, FILTER_VALIDATE_INT);
         $scoreB = filter_var($body['score_b'] ?? null, FILTER_VALIDATE_INT);
         if ($scoreA === false || $scoreB === false || $scoreA < 0 || $scoreB < 0) Http::fail(422, 'Skor keputusan tidak valid.');
+        // UC-18: tim yang tetap tidak menerima keputusan admin dicatat sebagai pelanggaran pada profilnya.
+        $violators = array_values(array_unique(array_map('intval', is_array($body['violation_team_ids'] ?? null) ? $body['violation_team_ids'] : [])));
+        foreach ($violators as $teamId) {
+            if ($teamId !== (int) $m['team_a_id'] && $teamId !== (int) $m['team_b_id']) Http::fail(422, 'Catatan pelanggaran hanya untuk tim yang bertanding.');
+        }
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
+            foreach ($violators as $teamId) {
+                Database::run('INSERT INTO team_violations (team_id,dispute_id,note,recorded_by_admin_id) VALUES (?,?,?,?)', [$teamId, $d['id'], "Tidak menerima keputusan admin atas sengketa {$d['code']} ({$m['code']}).", Auth::$user['id']]);
+            }
             $result = P::getResult($m['id']);
             if (!$result) Database::run("INSERT INTO match_results (match_id,status) VALUES (?,'final')", [$m['id']]);
             Database::run("UPDATE match_results SET score_a=?,score_b=?,status='final',confirmed_by_a=1,confirmed_by_b=1 WHERE match_id=?", [$scoreA, $scoreB, $m['id']]);
@@ -336,6 +355,7 @@ class AdminController
         CommerceController::applyElo($m['id']);
         Notifier::toTeam($m['team_a_id'], "Admin menetapkan hasil sengketa {$m['code']}: {$scoreA}–{$scoreB}.", '/tim/pertandingan?tab=riwayat');
         Notifier::toTeam($m['team_b_id'], "Admin menetapkan hasil sengketa {$m['code']}: {$scoreA}–{$scoreB}.", '/tim/pertandingan?tab=riwayat');
+        foreach ($violators as $teamId) Notifier::toTeam($teamId, "Catatan pelanggaran ditambahkan ke profil tim terkait sengketa {$d['code']}.", '/tim/profil');
         return ['message' => "Sengketa {$d['code']} diputuskan {$scoreA}–{$scoreB}."];
     }
 

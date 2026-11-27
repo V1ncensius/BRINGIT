@@ -95,6 +95,14 @@ function ProposePanel({ team, sport, onSent }) {
           </dd>
         </div>
         <div className="flex justify-between gap-4">
+          <dt className="text-muted">Rekam jejak</dt>
+          <dd className="text-right text-zinc-100">{team.wins} menang · {team.draws} seri · {team.losses} kalah</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Catatan pelanggaran</dt>
+          <dd className={team.violation_count ? 'text-right text-danger' : 'text-right text-zinc-100'}>{team.violation_count ? `${team.violation_count} catatan` : 'Tidak ada'}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
           <dt className="text-muted">Waktu tersedia</dt>
           <dd className="text-right text-zinc-100">{team.availability}</dd>
         </div>

@@ -3,6 +3,9 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 foreach (glob(__DIR__ . '/../src/Core/*.php') as $file) require_once $file;
 
+// Checksum is line-ending neutral so Windows (CRLF) and Linux (LF) checkouts match.
+function migration_checksum($file) { return hash('sha256', str_replace("\r\n", "\n", file_get_contents($file))); }
+
 $db = Database::pdo();
 $db->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
     migration VARCHAR(120) PRIMARY KEY,
@@ -28,7 +31,7 @@ if (isset($argv[1]) && preg_match('/^--baseline=(\d{3})$/', $argv[1], $baseline)
     foreach ($files as $file) {
         $name = basename($file, '.sql');
         if ((int) substr($name, 0, 3) > (int) $baseline[1]) continue;
-        Database::run('INSERT INTO schema_migrations (migration,checksum) VALUES (?,?) ON DUPLICATE KEY UPDATE checksum=VALUES(checksum)', [$name, hash_file('sha256', $file)]);
+        Database::run('INSERT INTO schema_migrations (migration,checksum) VALUES (?,?) ON DUPLICATE KEY UPDATE checksum=VALUES(checksum)', [$name, migration_checksum($file)]);
     }
     fwrite(STDOUT, "Baseline migration sampai {$baseline[1]} dicatat.\n");
     exit(0);
@@ -40,7 +43,7 @@ foreach ($applied as $row) $checksums[$row['migration']] = $row['checksum'];
 $count = 0;
 foreach ($files as $file) {
     $name = basename($file, '.sql');
-    $checksum = hash_file('sha256', $file);
+    $checksum = migration_checksum($file);
     if (isset($checksums[$name])) {
         if (!hash_equals($checksums[$name], $checksum)) { fwrite(STDERR, "Migration {$name} berubah setelah diterapkan; hentikan dan tinjau manual.\n"); exit(1); }
         continue;

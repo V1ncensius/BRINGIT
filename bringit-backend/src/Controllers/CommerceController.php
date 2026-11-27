@@ -53,10 +53,28 @@ class CommerceController
         if (($b['type']??'subscription')!=='subscription') Http::fail(422,'Jenis checkout tidak dikenal.');
         if (self::premium($t['id'])) Http::fail(409,'Premium Anda masih aktif.');
         $plan=Database::one('SELECT * FROM subscription_plans WHERE id=? AND active=1',[(int)($b['plan_id']??0)]); if(!$plan) Http::fail(404,'Paket tidak ditemukan.');
+        // UC-07: transaksi yang ditinggalkan sebelum selesai dapat dilanjutkan, bukan dibuat ulang.
+        $resumed=self::resumePendingSubscription($t['id'],(int)$plan['id']); if($resumed) return $resumed;
         $code='TX-'.strtoupper(bin2hex(random_bytes(5)));
         Database::run("INSERT INTO payments (code,booking_type,booking_code,team_id,user_label,amount,method,status,plan_id,gateway,gateway_order_id) VALUES (?,'subscription',?,?,?,?,?,'pending',?,'midtrans',?)",[$code,$plan['name'],$t['id'],$t['team_name'],(int)$plan['price'],'Midtrans Snap',$plan['id'],$code]);
         $payment=Database::one('SELECT * FROM payments WHERE id=?',[Database::lastId()]);
         return self::startMidtrans($payment);
+    }
+
+    /** Lanjutkan checkout Premium yang masih pending untuk paket yang sama (UC-07 pengecualian 3). */
+    private static function resumePendingSubscription($teamId, $planId)
+    {
+        $pending = Database::one("SELECT * FROM payments WHERE team_id=? AND booking_type='subscription' AND plan_id=? AND status='pending' AND gateway='midtrans' AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY) ORDER BY id DESC LIMIT 1", [(int) $teamId, (int) $planId]);
+        if (!$pending) return null;
+        try { $remote = MidtransGateway::status($pending['gateway_order_id']); }
+        catch (Throwable $error) { return null; }
+        if ((int) ($remote['_http_status'] ?? 0) === 404) return self::startMidtrans($pending);
+        $pending = self::applyMidtransStatus($pending, $remote);
+        if ($pending['status'] === 'pending' && !empty($pending['gateway_redirect_url'])) {
+            return ['payment' => self::paymentView($pending), 'redirect_url' => $pending['gateway_redirect_url'], 'resumed' => true];
+        }
+        if ($pending['status'] === 'success') Http::fail(409, 'Pembayaran sebelumnya sudah berhasil. Premium Anda aktif.');
+        return null;
     }
 
     private static function paymentView($p) { return ['id'=>(int)$p['id'],'code'=>$p['code'],'booking_type'=>$p['booking_type'],'booking_code'=>$p['booking_code'],'team_id'=>$p['team_id']?(int)$p['team_id']:null,'user_label'=>$p['user_label'],'amount'=>(int)$p['amount'],'method'=>$p['method'],'status'=>$p['status'],'gateway'=>$p['gateway']??'internal','gateway_status'=>$p['gateway_status']??null,'redirect_url'=>$p['gateway_redirect_url']??null,'created_at'=>$p['created_at']]; }
@@ -280,7 +298,8 @@ class CommerceController
     }
     public static function leaderboard()
     {
-        self::requireRole(['team']);$mine=Auth::team();$sid=P::sportId($_GET['sport']??null)?:$mine['primary_sport_id'];$city=trim((string)($_GET['city']??$mine['city']));
+        // UC-08: leaderboard ELO hanya untuk tim Premium aktif.
+        self::requireRole(['team']);$mine=Auth::team();if(!self::premium($mine['id']))Http::fail(403,'Fitur ELO memerlukan langganan Premium.');$sid=P::sportId($_GET['sport']??null)?:$mine['primary_sport_id'];$city=trim((string)($_GET['city']??$mine['city']));
         $rows=Database::all("SELECT t.id,t.team_name,COALESCE(e.rating,1000) elo,u.id=user_id FROM teams t JOIN users u ON u.id=t.user_id JOIN team_sports ts ON ts.team_id=t.id LEFT JOIN elo_ratings e ON e.team_id=t.id AND e.sport_category_id=ts.sport_category_id WHERE t.verified=1 AND u.status='verified' AND t.city=? AND ts.sport_category_id=? ORDER BY elo DESC,t.team_name",[$city,$sid]);
         $out=[];foreach($rows as $i=>$r){[$w,$d,$l]=P::record($r['id'],$sid);$out[]=['id'=>(int)$r['id'],'team_name'=>$r['team_name'],'played'=>$w+$d+$l,'elo'=>(int)$r['elo'],'is_me'=>(int)$r['id']===(int)$mine['id'],'rank'=>$i+1];}return $out;
     }
@@ -308,9 +327,14 @@ class CommerceController
     {
         self::requireRole(['team']);$t=Auth::team();$b=Http::body();$p=Database::one("SELECT p.*,u.name FROM provider_profiles p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.verification_status='verified' AND p.moderation_hidden=0 AND u.status='verified'",[(int)($b['provider_id']??0)]);if(!$p)Http::fail(404,'Penyedia tidak tersedia.');
         $date=(string)($b['date']??'');$time=substr((string)($b['time']??''),0,5);$loc=trim((string)($b['location']??''));if(!$date||!preg_match('/^\d{2}:\d{2}$/',$time))Http::fail(422,'Pilih tanggal dan waktu.');if($loc==='')Http::fail(422,'Lokasi wajib diisi.',['location'=>'Lokasi wajib diisi.']);
-        $pdo=Database::pdo();$pdo->beginTransaction();try{$slot=Database::one('SELECT * FROM provider_slots WHERE provider_id=? AND available_date=? AND available_time=? AND booking_id IS NULL FOR UPDATE',[$p['id'],$date,$time]);if(!$slot)Http::fail(409,'Tidak tersedia pada jadwal tersebut. Pilih slot lain.');$match=null;if(!empty($b['match_id'])){$match=Database::one("SELECT m.*,a.team_name a_name,b.team_name b_name FROM matches m JOIN teams a ON a.id=m.team_a_id JOIN teams b ON b.id=m.team_b_id WHERE m.id=? AND (m.team_a_id=? OR m.team_b_id=?) AND m.status='scheduled'",[(int)$b['match_id'],$t['id'],$t['id']]);if(!$match)Http::fail(422,'Pertandingan terjadwal tidak ditemukan.');}
-            $sport=$match?(int)$match['sport_category_id']:null;if($p['service_type']==='referee'&&$sport){$special=json_decode($p['specialization'],true)?:[];if(!in_array(P::sportName($sport),$special,true))Http::fail(422,'Wasit tidak memiliki spesialisasi cabang olahraga pertandingan.');}
-            $code='JS-'.strtoupper(bin2hex(random_bytes(4)));$label=$match?$match['a_name'].' vs '.$match['b_name']:$t['team_name'];$duration=(int)$slot['duration'];
+        // UC-09/UC-10 prasyarat: pesanan jasa selalu terkait pertandingan yang sudah terjadwal.
+        if(empty($b['match_id']))Http::fail(422,'Pilih pertandingan terjadwal. Jasa wasit/fotografer dipesan untuk pertandingan yang sudah dijadwalkan.',['match_id'=>'Pilih pertandingan.']);
+        $pdo=Database::pdo();$pdo->beginTransaction();try{$match=Database::one("SELECT m.*,a.team_name a_name,b.team_name b_name FROM matches m JOIN teams a ON a.id=m.team_a_id JOIN teams b ON b.id=m.team_b_id WHERE m.id=? AND (m.team_a_id=? OR m.team_b_id=?) AND m.status='scheduled'",[(int)$b['match_id'],$t['id'],$t['id']]);if(!$match)Http::fail(422,'Pertandingan terjadwal tidak ditemukan.');
+            if($date!==$match['match_date'])Http::fail(422,'Pilih slot pada tanggal pertandingan.',['date'=>'Tanggal slot harus sama dengan tanggal pertandingan.']);
+            $slot=Database::one('SELECT * FROM provider_slots WHERE provider_id=? AND available_date=? AND available_time=? AND booking_id IS NULL FOR UPDATE',[$p['id'],$date,$time]);if(!$slot)Http::fail(409,'Tidak tersedia pada jadwal tersebut. Pilih slot lain.');
+            // FR-27: wasit wajib memiliki spesialisasi cabang pertandingan.
+            $sport=(int)$match['sport_category_id'];if($p['service_type']==='referee'){$special=json_decode($p['specialization'],true)?:[];if(!in_array(P::sportName($sport),$special,true))Http::fail(422,'Wasit tidak memiliki spesialisasi cabang olahraga pertandingan.');}
+            $code='JS-'.strtoupper(bin2hex(random_bytes(4)));$label=$match['a_name'].' vs '.$match['b_name'];$duration=(int)$slot['duration'];
             Database::run("INSERT INTO service_bookings (code,provider_id,team_id,match_id,match_label,sport_category_id,booking_date,booking_time,duration,location,price,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,'awaiting_payment')",[$code,$p['id'],$t['id'],$match['id']??null,$label,$sport,$date,$time,$duration,$loc,(int)$p['rate']]);$bid=Database::lastId();
             $settings=Database::all('SELECT setting_key,setting_value FROM app_settings WHERE setting_key=?',['team_fee']);$fee=(float)($settings[0]['setting_value']??5);$amount=(int)$p['rate']+(int)round((int)$p['rate']*$fee/100);$tx='TX-'.strtoupper(bin2hex(random_bytes(5)));
             Database::run('INSERT INTO payments (code,booking_type,booking_code,team_id,provider_id,user_label,amount,method,status,gateway,gateway_order_id) VALUES (?,?,?,?,?,?,?, ?,\'pending\',\'midtrans\',?)',[$tx,$p['service_type'],$code,$t['id'],$p['id'],$t['team_name'],$amount,'Midtrans Snap',$tx]);$pid=Database::lastId();Database::run('UPDATE service_bookings SET payment_id=? WHERE id=?',[$pid,$bid]);Database::run('UPDATE provider_slots SET booking_id=? WHERE id=?',[$bid,$slot['id']]);$pdo->commit();

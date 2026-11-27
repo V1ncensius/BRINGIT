@@ -1,0 +1,7 @@
+{
+    "admin_endpoints": 7,
+    "role_denials": 21,
+    "export_scoped": true,
+    "deletion": "completed",
+    "old_jwt_http": 401
+}

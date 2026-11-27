@@ -115,7 +115,7 @@ class AuthController
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $error;
         }
-        return ['message' => 'Email berhasil diverifikasi. Akun akan dapat digunakan setelah pemeriksaan admin selesai.'];
+        return ['message' => 'Email berhasil diverifikasi. Silakan masuk dan lengkapi profil Anda; akun tampil di pencarian setelah diverifikasi admin.'];
     }
 
     public static function login()
@@ -126,7 +126,8 @@ class AuthController
         if ($email === '' || $password === '') Http::fail(422, 'Email dan kata sandi wajib diisi.');
         $emailHash = hash('sha256', $email);
         $lock = Database::one('SELECT locked_until FROM auth_login_attempts WHERE email_hash=? AND locked_until>NOW()', [$emailHash]);
-        if ($lock) Http::fail(429, 'Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.', ['code' => 'LOGIN_LOCKED']);
+        // UC-02: akun dikunci sementara dan pengguna diarahkan mengatur ulang kata sandi.
+        if ($lock) Http::fail(429, 'Terlalu banyak percobaan masuk. Akun dikunci sementara selama 15 menit. Atur ulang kata sandi melalui "Lupa kata sandi" untuk membuka akses.', ['code' => 'LOGIN_LOCKED']);
         $user = Database::one('SELECT * FROM users WHERE email=?', [$email]);
         if (!$user || !password_verify($password, $user['password'])) {
             self::loginFailure($emailHash);
@@ -135,8 +136,12 @@ class AuthController
         Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [$emailHash]);
         if (isset($user['email_verified']) && !(int) $user['email_verified']) Http::fail(403, 'Verifikasi email Anda terlebih dahulu.', ['code' => 'EMAIL_UNVERIFIED']);
         if ($user['status'] === 'deleted' || !empty($user['deleted_at'])) Http::fail(403, 'Akun ini telah dihapus.', ['code' => 'ACCOUNT_DELETED']);
-        if ($user['status'] === 'pending' && !in_array($user['role'], ['referee','photographer'], true)) Http::fail(403, 'Akun masih menunggu verifikasi admin.', ['code' => 'ADMIN_REVIEW_PENDING']);
-        if ($user['status'] === 'rejected') Http::fail(403, 'Akun ditolak. Hubungi bantuan BRINGIT untuk informasi lebih lanjut.');
+        // UC-01 langkah 7: setelah email diverifikasi, akun dapat masuk. Verifikasi admin (FR-21)
+        // membatasi visibilitas dan aksi utama (tampil di pencarian, mengirim undangan, menerima pesanan).
+        if ($user['status'] === 'rejected') {
+            $note = trim((string) ($user['verification_note'] ?? ''));
+            Http::fail(403, 'Verifikasi akun ditolak admin.' . ($note !== '' ? " Alasan: {$note}" : '') . ' Hubungi bantuan BRINGIT untuk informasi lebih lanjut.', ['code' => 'ACCOUNT_REJECTED']);
+        }
         return ['token' => Jwt::issue($user['id'], $user['auth_token_version'] ?? 0), 'user' => P::publicUser($user)];
     }
 

@@ -288,7 +288,7 @@ export default function TeamProfile() {
               <div key={s.sport} className={i ? 'border-t border-ink-600 pt-4' : 'pt-3'}>
                 <div className="flex items-baseline justify-between">
                   <span className="text-base text-zinc-100">{s.sport}</span>
-                  <span className="text-base font-bold text-white">{num(s.elo)} ELO</span>
+                  <span className="text-base font-bold text-white">{t.is_premium && s.elo != null ? `${num(s.elo)} ELO` : 'ELO · Premium'}</span>
                 </div>
                 <p className="mb-4 mt-2.5 text-[15px] text-muted">
                   {s.played} pertandingan · {s.win_rate}% kemenangan
@@ -296,6 +296,20 @@ export default function TeamProfile() {
               </div>
             ))}
           </div>
+
+          {t.violations?.length > 0 && (
+            <div className="card card-pad">
+              <h2 className="card-title mb-2">Catatan pelanggaran</h2>
+              <p className="text-[13px] text-muted">Dicatat admin saat tim tidak menerima keputusan sengketa. Catatan terlihat oleh calon lawan.</p>
+              <ul className="mt-4 space-y-3">
+                {t.violations.map((v, i) => (
+                  <li key={i} className="text-[15px] text-danger">
+                    {v.note} <span className="text-[13px] text-muted">· {String(v.created_at).slice(0, 10)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </>

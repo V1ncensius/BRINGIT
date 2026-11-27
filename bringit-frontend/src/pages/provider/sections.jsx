@@ -369,6 +369,9 @@ export function ProfileForm({ onSaved }) {
         ) : (
           <span className="badge-warn px-2.5 py-1.5 text-[13px]">Menunggu verifikasi admin</span>
         )}
+        {p.verification_status === 'pending' && p.verification_note && (
+          <p className="mt-3 text-[13px] text-warn">Admin meminta data tambahan: {p.verification_note}</p>
+        )}
       </div>
       <div className="mt-5 space-y-5">
         <Input label="Nama penyedia" value={f.name} onChange={set('name')} error={errors.name} />

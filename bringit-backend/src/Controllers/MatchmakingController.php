@@ -52,6 +52,8 @@ class MatchmakingController
     {
         Auth::require();
         $mine = Auth::team();
+        // FR-21: tim yang belum diverifikasi admin belum dapat mengirim undangan sparring.
+        if (!(int) $mine['verified']) Http::fail(403, 'Tim Anda masih menunggu verifikasi admin. Lengkapi profil tim sambil menunggu.', ['code' => 'TEAM_UNVERIFIED']);
         $b = Http::body();
         $target = Database::one('SELECT * FROM teams WHERE id = ?', [(int) ($b['to_team_id'] ?? 0)]);
         if (!$target) Http::fail(404, 'Tim lawan tidak ditemukan.');
