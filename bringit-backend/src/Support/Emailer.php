@@ -26,6 +26,9 @@ class Emailer
         $config = require dirname(__DIR__, 2) . '/config.php';
         $appEnv = strtolower((string) ($config['app_env'] ?? getenv('APP_ENV') ?: 'local'));
         $host = trim((string) ($config['mail_host'] ?? getenv('MAIL_HOST') ?: ''));
+        $driver = strtolower((string) ($config['mail_driver'] ?? getenv('MAIL_DRIVER') ?: 'smtp'));
+        if ($driver === 'log') { self::sendToLog($to, $subject, $text); return; }
+        if ($driver === 'brevo') { self::sendViaBrevo($config, $to, $subject, $text); return; }
         if ($host === '') {
             if ($appEnv !== 'local') throw new RuntimeException('SMTP belum dikonfigurasi.');
             $dir = dirname(__DIR__, 2) . '/storage';
@@ -82,6 +85,46 @@ class Emailer
             self::smtpCommand($socket, 'QUIT', [221]);
         } finally {
             fclose($socket);
+        }
+    }
+
+    /** Demo driver: writes the message (including verification links) to the server log instead of sending it. */
+    private static function sendToLog($to, $subject, $text)
+    {
+        error_log(sprintf("BRINGIT MAIL (log driver) To: %s | Subject: %s\n%s", $to, $subject, $text));
+    }
+
+    /** Brevo transactional e-mail over HTTPS, for hosts that block outbound SMTP ports (e.g. Railway). */
+    private static function sendViaBrevo(array $config, $to, $subject, $text)
+    {
+        $key = trim((string) ($config['brevo_api_key'] ?? getenv('BREVO_API_KEY') ?: ''));
+        $from = trim((string) ($config['mail_from_email'] ?? getenv('MAIL_FROM_EMAIL') ?: ''));
+        $fromName = trim((string) ($config['mail_from_name'] ?? getenv('MAIL_FROM_NAME') ?: 'BRINGIT'));
+        if ($key === '') throw new RuntimeException('BREVO_API_KEY belum dikonfigurasi.');
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Alamat email tidak valid.');
+        $curl = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json', 'api-key: ' . $key],
+            CURLOPT_POSTFIELDS => json_encode([
+                'sender' => ['name' => $fromName, 'email' => $from],
+                'to' => [['email' => $to]],
+                'subject' => (string) $subject,
+                'textContent' => (string) $text,
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 20,
+        ]);
+        $body = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if ($body === false) throw new RuntimeException('Tidak dapat terhubung ke Brevo: ' . $error);
+        if ($status < 200 || $status >= 300) {
+            $data = json_decode((string) $body, true);
+            $detail = is_array($data) ? (string) ($data['message'] ?? '') : '';
+            throw new RuntimeException('Brevo menolak email (HTTP ' . $status . '): ' . $detail);
         }
     }
 

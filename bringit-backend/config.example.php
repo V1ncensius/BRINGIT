@@ -12,7 +12,10 @@ if ($appEnv === 'production' && strlen($jwtSecret) < 32) {
 $paymentMode = strtolower((string) $env('PAYMENT_MODE', 'sandbox'));
 if ($appEnv === 'production') {
     if ($env('DB_PASSWORD') === '') throw new RuntimeException('DB_PASSWORD wajib diisi pada production.');
-    if ($env('MAIL_HOST') === '' || !filter_var($env('MAIL_FROM_EMAIL'), FILTER_VALIDATE_EMAIL)) throw new RuntimeException('MAIL_HOST dan MAIL_FROM_EMAIL wajib dikonfigurasi pada production.');
+    $mailDriver = strtolower((string) $env('MAIL_DRIVER', 'smtp'));
+    if (!in_array($mailDriver, ['smtp', 'brevo', 'log'], true)) throw new RuntimeException('MAIL_DRIVER harus smtp, brevo, atau log.');
+    if ($mailDriver === 'smtp' && ($env('MAIL_HOST') === '' || !filter_var($env('MAIL_FROM_EMAIL'), FILTER_VALIDATE_EMAIL))) throw new RuntimeException('MAIL_HOST dan MAIL_FROM_EMAIL wajib dikonfigurasi pada production.');
+    if ($mailDriver === 'brevo' && ($env('BREVO_API_KEY') === '' || !filter_var($env('MAIL_FROM_EMAIL'), FILTER_VALIDATE_EMAIL))) throw new RuntimeException('BREVO_API_KEY dan MAIL_FROM_EMAIL wajib dikonfigurasi untuk MAIL_DRIVER=brevo.');
     if (strpos((string) $env('CORS_ORIGIN'), 'https://') !== 0 || strpos((string) $env('FRONTEND_URL'), 'https://') !== 0) throw new RuntimeException('CORS_ORIGIN dan FRONTEND_URL wajib memakai HTTPS pada production.');
     if ($paymentMode !== 'sandbox' || !preg_match('/^(SB-)?Mid-server-/', (string) $env('MIDTRANS_SERVER_KEY'))) throw new RuntimeException('Rilis ini hanya mendukung Midtrans Sandbox; konfigurasi Server Key sandbox wajib diisi.');
 }
@@ -35,6 +38,8 @@ return [
     // 0 mengikuti masa berlaku default Midtrans. Nilai 5-10080 hanya untuk pengujian Sandbox.
     'midtrans_expiry_minutes' => (int) $env('MIDTRANS_EXPIRY_MINUTES', '0'),
     'frontend_url' => rtrim((string) $env('FRONTEND_URL', 'http://127.0.0.1:5173'), '/'),
+    'mail_driver' => strtolower((string) $env('MAIL_DRIVER', 'smtp')),
+    'brevo_api_key' => $env('BREVO_API_KEY', ''),
     'mail_host' => $env('MAIL_HOST', ''),
     'mail_port' => (int) $env('MAIL_PORT', '587'),
     'mail_encryption' => strtolower((string) $env('MAIL_ENCRYPTION', 'tls')),
