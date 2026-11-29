@@ -113,6 +113,12 @@ MAIL_FROM_NAME=BRINGIT
 
 Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus merespons OK. Log deploy pertama menampilkan `Skema dasar (schema.sql) diimpor` dan `14 migration diterapkan`.
 
+**Email di Railway:** paket Railway tertentu memblokir SMTP keluar (Gmail gagal dengan "Tidak dapat terhubung ke server SMTP"). Gunakan `MAIL_DRIVER`:
+
+- `MAIL_DRIVER=log` — email (termasuk link verifikasi/reset) ditulis ke log Railway (Deploy Logs, cari `BRINGIT MAIL`). Tanpa layanan email; cocok untuk demo.
+- `MAIL_DRIVER=brevo` + `BREVO_API_KEY` — kirim lewat API HTTPS Brevo (gratis), email sampai ke inbox. Alamat `MAIL_FROM_EMAIL` harus diverifikasi sebagai sender di Brevo.
+- `MAIL_DRIVER=smtp` (default) — SMTP biasa, untuk VPS/Docker yang tidak memblokir port 587.
+
 ### 3. Railway — scheduler (cron)
 
 **+ Create** → **GitHub Repo** → repo yang sama → **Settings**:
