@@ -46,7 +46,7 @@ function TeamRow({ team, selected, onPick }) {
       <div className="flex w-full items-center justify-between gap-6 sm:w-auto">
         <div className="sm:text-center">
           <p className="text-xl font-bold text-white">{num(team.elo)}</p>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">ELO {team.sport}</p>
+          <p className="text-[13px] text-muted">ELO {team.sport.toLowerCase()}</p>
         </div>
         <button onClick={() => onPick(team)} className={selected ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'} aria-pressed={selected}>
           {selected ? 'Dipilih' : 'Pilih lawan'}
@@ -239,7 +239,7 @@ export default function FindOpponent() {
 
   return (
     <>
-      <PageHeader title="Cari lawan sparring" subtitle="Pertandingan lebih seru ketika levelnya seimbang." />
+      <PageHeader title="Cari lawan sparring" subtitle="Saring tim berdasarkan kota, cabang olahraga, dan level, lalu kirim undangan sparring." />
       <Tabs
         value={tab}
         onChange={(v) => setParams(v === 'cari' ? {} : { tab: v })}

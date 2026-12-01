@@ -362,7 +362,7 @@ on('GET', '/teams/me/activities', ({ user }) => {
   const items = [];
   D().matches.filter((m) => m.team_a_id === t.id || m.team_b_id === t.id).forEach((m) => {
     const v = matchView(m, t.id);
-    if (m.status === 'proposed' && v.proposal_from_opponent) items.push({ text: `${v.opponent.name} mengirim usulan jadwal`, date: m.proposal.created_at, status: 'Tinjau jadwal →', link: '/tim/pertandingan' });
+    if (m.status === 'proposed' && v.proposal_from_opponent) items.push({ text: `${v.opponent.name} mengirim usulan jadwal`, date: m.proposal.created_at, status: 'Tinjau jadwal', link: '/tim/pertandingan' });
     if (m.status === 'result_pending') items.push({ text: `Hasil ${v.result.score_a}–${v.result.score_b} vs ${v.opponent.name} dikirim`, date: m.match_date, status: 'Perlu konfirmasi', link: '/tim/pertandingan' });
     if (m.status === 'final' && v.result) items.push({ text: `${v.result.outcome} ${v.i_am_a ? v.result.score_a : v.result.score_b}–${v.i_am_a ? v.result.score_b : v.result.score_a} vs ${v.opponent.name}${v.result.elo_delta ? ` · ELO ${v.result.elo_delta > 0 ? '+' : ''}${v.result.elo_delta}` : ''}`, date: m.match_date, status: 'Terkonfirmasi', link: '/tim/pertandingan?tab=riwayat' });
     if (m.status === 'disputed') items.push({ text: `Sengketa hasil vs ${v.opponent.name}`, date: m.match_date, status: 'Ditinjau admin', link: '/tim/pertandingan' });
@@ -484,7 +484,7 @@ on('POST', '/matches/:id/propose', ({ user, params, body }) => {
 });
 on('POST', '/matches/:id/cancel', ({ user, params }) => {
   const { mine, m, oppId } = loadMatch(user, params.id);
-  if (['final', 'cancelled'].includes(m.status)) fail(409, 'Pertandingan tidak bisa dibatalkan.');
+  if (!['proposed', 'scheduled'].includes(m.status)) fail(409, 'Pertandingan tidak bisa dibatalkan pada status ini.');
   m.status = 'cancelled';
   notifyTeam(oppId, `${mine.team_name} membatalkan pertandingan ${m.code}.`, '/tim/pertandingan?tab=riwayat');
   save();
@@ -538,7 +538,9 @@ on('POST', '/matches/:id/result/confirm', ({ user, params }) => {
 });
 on('POST', '/matches/:id/result/dispute', ({ user, params, body }) => {
   const { mine, m, oppId } = loadMatch(user, params.id);
+  if (m.status !== 'result_pending') fail(409, 'Keberatan hanya bisa diajukan untuk hasil yang menunggu konfirmasi.');
   if (!body?.reason?.trim()) fail(422, 'Jelaskan alasan keberatan.', { reason: 'Alasan wajib diisi.' });
+  if (D().disputes.some((d) => d.match_id === m.id && d.status === 'open')) fail(409, 'Sengketa untuk pertandingan ini sudah diteruskan ke admin.');
   m.status = 'disputed';
   const res = D().matchResults.find((r) => r.match_id === m.id);
   if (res) res.status = 'disputed';
@@ -553,6 +555,7 @@ on('POST', '/matches/:id/result/dispute', ({ user, params, body }) => {
 /* ---------- ELO & Premium (FR-10..FR-13) ---------- */
 on('GET', '/elo/me', ({ user, query }) => {
   const t = myTeam(user);
+  if (!isPremium(t.id)) fail(403, 'Fitur ELO memerlukan langganan Premium.');
   const sid = sportId(query.sport) || t.primary_sport;
   const [w, d, l] = record(t.id, sid);
   const played = w + d + l;
@@ -568,6 +571,7 @@ on('GET', '/elo/me', ({ user, query }) => {
 });
 on('GET', '/elo/leaderboard', ({ user, query }) => {
   const t = myTeam(user);
+  if (!isPremium(t.id)) fail(403, 'Fitur ELO memerlukan langganan Premium.');
   const sid = sportId(query.sport) || t.primary_sport;
   const city = query.city || t.city;
   return D().teams

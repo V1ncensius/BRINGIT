@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export default function LegalPage({ type = 'privacy' }) {
   const privacy = type === 'privacy';
@@ -9,9 +9,6 @@ export default function LegalPage({ type = 'privacy' }) {
       <div className="mx-auto max-w-3xl">
         <Link to="/masuk" className="inline-flex items-center gap-2 text-sm text-muted hover:text-white"><ArrowLeft size={17} /> Kembali</Link>
         <header className="mt-8">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
-            {privacy ? <ShieldCheck size={16} /> : <FileText size={16} />} Dokumen Bringit
-          </div>
           <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
           <p className="mt-3 text-muted">Informasi resmi yang berlaku untuk pengguna Bringit.</p>
         </header>

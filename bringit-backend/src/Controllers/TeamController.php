@@ -178,7 +178,7 @@ class TeamController
         foreach ($matches as $m) {
             $v = P::matchView($m, $mine['id']);
             if ($m['status'] === 'proposed' && $v['proposal_from_opponent']) {
-                $items[] = ['text' => $v['opponent']['name'] . ' mengirim usulan jadwal', 'date' => $m['proposal_date'] ?? $m['match_date'], 'status' => 'Tinjau jadwal →', 'link' => '/tim/pertandingan'];
+                $items[] = ['text' => $v['opponent']['name'] . ' mengirim usulan jadwal', 'date' => $m['proposal_date'] ?? $m['match_date'], 'status' => 'Tinjau jadwal', 'link' => '/tim/pertandingan'];
             } elseif ($m['status'] === 'result_pending' && $v['result']) {
                 $items[] = ['text' => "Hasil {$v['result']['score_a']}–{$v['result']['score_b']} vs {$v['opponent']['name']} dikirim", 'date' => $m['match_date'], 'status' => 'Perlu konfirmasi', 'link' => '/tim/pertandingan'];
             } elseif ($m['status'] === 'final' && $v['result']) {

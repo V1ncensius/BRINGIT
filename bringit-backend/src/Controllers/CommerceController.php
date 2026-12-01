@@ -439,6 +439,10 @@ class CommerceController
             $message = 'Pesanan ditolak. Pembatalan atau refund dikirim ke Midtrans.';
         } elseif ($action === 'complete') {
             if ($booking['status'] !== 'accepted') Http::fail(409, 'Hanya pesanan yang diterima yang bisa diselesaikan.');
+            // UC-11: "layanan selesai" hanya masuk akal setelah jadwal layanan tiba.
+            $tz = new DateTimeZone('Asia/Jakarta');
+            $startsAt = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $booking['booking_date'] . ' ' . substr(str_replace('.', ':', (string) $booking['booking_time']), 0, 5), $tz);
+            if ($startsAt && $startsAt > new DateTimeImmutable('now', $tz)) Http::fail(409, 'Pesanan bisa ditandai selesai setelah jadwal layanan dimulai.');
             Database::run("UPDATE service_bookings SET status='done' WHERE id=?", [$booking['id']]);
             if ($payment) Database::run("UPDATE payments SET status='done' WHERE id=?", [$payment['id']]);
             Notifier::toTeam($booking['team_id'], "Layanan {$booking['code']} selesai. Beri ulasan.", '/tim/jasa?tab=pesanan');

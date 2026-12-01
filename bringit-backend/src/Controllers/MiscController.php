@@ -73,7 +73,8 @@ class MiscController
 
     public static function notifications()
     {
-        $u = Auth::require();
+        // FR-20: notifikasi untuk semua peran (tim, wasit, fotografer, admin).
+        $u = Auth::require(false);
         $rows = Database::all(
             'SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 20',
             [$u['id']]
@@ -92,14 +93,16 @@ class MiscController
 
     public static function readNotification($params)
     {
-        $u = Auth::require();
+        // FR-20: notifikasi untuk semua peran (tim, wasit, fotografer, admin).
+        $u = Auth::require(false);
         Database::run('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?', [(int) $params['id'], $u['id']]);
         return ['ok' => true];
     }
 
     public static function readAll()
     {
-        $u = Auth::require();
+        // FR-20: notifikasi untuk semua peran (tim, wasit, fotografer, admin).
+        $u = Auth::require(false);
         Database::run('UPDATE notifications SET is_read = 1 WHERE user_id = ?', [$u['id']]);
         return ['ok' => true];
     }

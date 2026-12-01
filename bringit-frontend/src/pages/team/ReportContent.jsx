@@ -69,8 +69,7 @@ export default function ReportContent() {
       <button type="button" onClick={() => navigate(-1)} className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-white">
         <ArrowLeft size={17} /> Kembali
       </button>
-      <PageHeader title={`Laporkan ${selected.label.toLowerCase()}`} subtitle="Bantu menjaga Bringit tetap aman dan sportif." />
-      <p className="-mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand">Keamanan komunitas</p>
+      <PageHeader title={`Laporkan ${selected.label.toLowerCase()}`} subtitle="Laporan dikirim ke admin untuk ditinjau." />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {TYPES.map(({ id, label, Icon }) => (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, CircleAlert } from 'lucide-react';
+import { Check, CircleAlert } from 'lucide-react';
 import { Input } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -68,9 +68,8 @@ export default function Login() {
 
   return (
     <>
-      <p className="eyebrow">Selamat datang di Bringit</p>
-      <h1 className="mt-3 text-[34px] font-bold leading-tight sm:text-[38px]">Siap kembali ke lapangan?</h1>
-      <p className="mt-3 text-base text-muted">Masuk untuk mengatur pertandingan berikutnya.</p>
+      <h1 className="text-[42px] leading-none sm:text-[48px]">Masuk ke Bringit</h1>
+      <p className="mt-3 text-base text-muted">Gunakan email dan kata sandi akun tim, wasit, fotografer, atau admin.</p>
 
       {alert && (
         <div role="alert" className="mt-6 flex items-start gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -114,7 +113,7 @@ export default function Login() {
       <p className="mt-8 text-[15px] text-muted">
         Belum punya akun?{' '}
         <Link to="/daftar" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
-          Daftar sekarang <ArrowRight size={15} />
+          Daftar sekarang
         </Link>
       </p>
 

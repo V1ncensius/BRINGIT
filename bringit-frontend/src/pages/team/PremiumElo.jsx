@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
 import Button from '../../components/ui/Button';
@@ -83,7 +83,7 @@ function Leaderboard({ sport, defaultCity }) {
         <span className="text-muted">Diperbarui otomatis setiap hasil dinyatakan final.</span>
         {(board.data?.length || 0) > 6 && (
           <button onClick={() => setAll((a) => !a)} className="inline-flex items-center gap-1 text-[15px] text-brand hover:underline">
-            {all ? 'Ringkas' : 'Semua peringkat'} <ArrowRight size={15} />
+            {all ? 'Ringkas' : 'Semua peringkat'}
           </button>
         )}
       </div>
@@ -128,11 +128,11 @@ function PremiumCard({ elo, onActivated }) {
         <span className={sub ? 'badge-ok' : 'badge-neutral'}>{sub ? 'Aktif' : 'Belum aktif'}</span>
       </div>
       <p className="mt-4 flex items-baseline gap-2">
-        <span className="text-[38px] font-bold tracking-tight text-white">{plan ? rupiah(plan.price) : '—'}</span>
+        <span className="stat-num text-[48px] text-white">{plan ? rupiah(plan.price) : '—'}</span>
         <span className="text-[15px] text-muted">/ {plan?.duration_days > 31 ? `${plan.duration_days} hari` : 'bulan'}</span>
       </p>
       <ul className="mt-4 space-y-3 text-[15px] text-zinc-100">
-        {['ELO terpisah per cabang olahraga', 'Ranking kota & nasional', 'Statistik dan riwayat progres', 'Rekomendasi lawan selevel'].map((f) => (
+        {['Rating ELO terpisah untuk tiap cabang olahraga', 'Peringkat per kota dan cabang olahraga', 'Grafik perkembangan rating', 'Rekap menang, seri, dan kalah'].map((f) => (
           <li key={f} className="flex items-center gap-2">
             <Check size={15} className="text-zinc-300" /> {f}
           </li>
@@ -165,7 +165,7 @@ function PremiumCard({ elo, onActivated }) {
             <SummaryRow label="Total pembayaran" value={plan ? rupiah(plan.price) : '—'} strong />
           </div>
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={pay} loading={busy === 'pay'} disabled={!plan}>
-            Aktifkan &amp; bayar <ArrowRight size={18} />
+            Aktifkan &amp; bayar
           </Button>
           <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran di halaman Midtrans Sandbox. Premium aktif setelah pembayaran terverifikasi.</p>
           <SandboxQrisGuide className="mt-3" />
@@ -198,7 +198,7 @@ export default function PremiumElo() {
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
               Langganan Premium membuka rating per cabang olahraga, leaderboard kota, dan grafik perkembangan setelah hasil pertandingan dikonfirmasi.
             </p>
-            <div className="notice mt-5 text-sm">Pilih paket dan selesaikan pembayaran sandbox untuk mengaktifkan Premium pada akun demo ini.</div>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted">Rating dihitung otomatis setiap hasil pertandingan dinyatakan final oleh kedua tim. Pertandingan sebelum Premium aktif tidak mengubah rating.</p>
           </section>
           <PremiumCard
             elo={null}
@@ -218,7 +218,7 @@ export default function PremiumElo() {
 
   return (
     <>
-      <PageHeader title="Premium & ranking ELO" subtitle="Pantau progres per cabang olahraga. Main lebih terarah, naik lebih jauh." />
+      <PageHeader title="Premium & ranking ELO" subtitle="Rating, peringkat kota, dan grafik progres untuk tiap cabang olahraga tim." />
       <Tabs value={sport} onChange={setSport} items={(sports.data?.sport_names || []).map((s) => ({ value: s, label: s }))} />
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_370px]">
@@ -230,22 +230,22 @@ export default function PremiumElo() {
             </div>
             <div className="mt-5 grid grid-cols-3 gap-4">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted sm:text-[13px]">ELO saat ini</p>
-                <p className="mt-1 text-[26px] font-bold text-white sm:text-[32px]">{num(e.rating)}</p>
+                <p className="text-[13px] text-muted sm:text-[15px]">ELO saat ini</p>
+                <p className="stat-num mt-1 text-[36px] text-white sm:text-[48px]">{num(e.rating)}</p>
                 <p className={cx('mt-1 text-[13px]', e.last_delta >= 0 ? 'text-ok' : 'text-danger')}>
                   {hist.length > 1 ? `${e.last_delta >= 0 ? '+' : ''}${e.last_delta} pertandingan terakhir` : 'Rating awal'}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted sm:text-[13px]">Ranking {e.city}</p>
-                <p className="mt-1 text-[26px] font-bold text-white sm:text-[32px]">#{e.rank}</p>
+                <p className="text-[13px] text-muted sm:text-[15px]">Ranking {e.city}</p>
+                <p className="stat-num mt-1 text-[36px] text-white sm:text-[48px]">#{e.rank}</p>
                 <p className="mt-1 text-[13px] text-muted">Dari {e.total_teams} tim</p>
               </div>
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted sm:text-[13px]">Tingkat menang</p>
-                <p className="mt-1 text-[26px] font-bold text-white sm:text-[32px]">{e.win_rate}%</p>
+                <p className="text-[13px] text-muted sm:text-[15px]">Tingkat menang</p>
+                <p className="stat-num mt-1 text-[36px] text-white sm:text-[48px]">{e.win_rate}%</p>
                 <p className="mt-1 text-[13px] text-muted">
-                  {e.wins}M · {e.draws}S · {e.losses}K
+                  {e.wins} menang, {e.draws} seri, {e.losses} kalah
                 </p>
               </div>
             </div>

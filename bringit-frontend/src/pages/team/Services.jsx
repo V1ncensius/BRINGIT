@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ClipboardList, UserSearch } from 'lucide-react';
+import { ClipboardList, UserSearch } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
 import Avatar from '../../components/ui/Avatar';
@@ -165,7 +165,7 @@ function BookingPanel({ provider, matches, preselectMatch, commission, filterDat
             <SummaryRow label="Total" value={rupiah(provider.rate + fee)} strong />
           </div>
           <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={book} loading={busy === 'book'}>
-            Pesan &amp; lanjut pembayaran <ArrowRight size={18} />
+            Pesan &amp; lanjut pembayaran
           </Button>
           <p className="mt-4 text-[13px] text-muted">Pilih metode pembayaran pada halaman Midtrans Sandbox. Dana dikembalikan jika pesanan ditolak penyedia.</p>
           <SandboxQrisGuide className="mt-3" />
@@ -302,7 +302,7 @@ export default function Services() {
 
   return (
     <>
-      <PageHeader title="Jasa wasit & fotografer" subtitle="Lengkapi pertandingan dengan penyedia jasa olahraga terpercaya." />
+      <PageHeader title="Jasa wasit & fotografer" subtitle="Pesan wasit atau fotografer terverifikasi untuk pertandingan yang sudah terjadwal." />
       <Tabs
         value={tab}
         onChange={(v) => setParams(v === 'semua' ? {} : { tab: v })}

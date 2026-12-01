@@ -11,7 +11,15 @@
     @apply bg-ink-900 font-sans text-[15px] text-zinc-100 antialiased;
   }
   h1, h2, h3, h4 {
-    @apply tracking-tight text-white;
+    @apply text-white;
+  }
+  /* Judul halaman memakai huruf condensed ala nomor punggung dan papan skor. */
+  h1 {
+    @apply font-display font-bold tracking-normal;
+  }
+  /* Angka dalam tabel dan ringkasan sejajar per kolom. */
+  td, .summary-value {
+    font-variant-numeric: tabular-nums;
   }
   /* Cegah konten lebar (tabel) memaksa kolom grid melebar di layar kecil */
   .grid > * {
@@ -40,7 +48,7 @@
     @apply p-5 sm:p-6;
   }
   .card-title {
-    @apply text-lg font-semibold text-white sm:text-xl;
+    @apply text-lg font-semibold text-white sm:text-[21px];
   }
 
   /* ---------- Tombol ---------- */
@@ -131,8 +139,9 @@
     @apply flex items-start gap-3 rounded-md bg-brand-soft px-4 py-3 text-[15px] text-brand-text;
   }
 
-  .eyebrow {
-    @apply text-[13px] font-bold uppercase tracking-wide text-brand;
+  /* Angka besar: skor, ELO, peringkat, harga. */
+  .stat-num {
+    @apply font-display font-bold leading-none tabular-nums tracking-normal;
   }
   .divider {
     @apply border-t border-ink-600;

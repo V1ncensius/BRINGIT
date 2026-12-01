@@ -104,8 +104,10 @@ class MatchController
     {
         Auth::require();
         [$mine, $m, $oppId] = self::load($params['id']);
-        if (in_array($m['status'], ['final', 'cancelled'], true)) {
-            Http::fail(409, 'Pertandingan tidak bisa dibatalkan.');
+        // UC-05: pembatalan hanya untuk jadwal yang belum dimainkan. Setelah hasil dikirim,
+        // keberatan diselesaikan lewat sengketa (UC-06/UC-18), bukan pembatalan sepihak.
+        if (!in_array($m['status'], ['proposed', 'scheduled'], true)) {
+            Http::fail(409, 'Pertandingan tidak bisa dibatalkan pada status ini.');
         }
         Database::run("UPDATE matches SET status='cancelled' WHERE id=?", [$m['id']]);
         Notifier::toTeam($oppId, "{$mine['team_name']} membatalkan pertandingan {$m['code']}.", '/tim/pertandingan?tab=riwayat');
@@ -127,10 +129,10 @@ class MatchController
             Http::fail(409, 'Hasil dapat diinput setelah pertandingan selesai.', ['code' => 'MATCH_NOT_FINISHED']);
         }
         $b = Http::body();
-        $mineScore = filter_var($b['my_score'] ?? null, FILTER_VALIDATE_INT);
-        $oppScore = filter_var($b['opponent_score'] ?? null, FILTER_VALIDATE_INT);
-        if ($mineScore === null || $oppScore === null || $mineScore < 0 || $oppScore < 0
-            || (string) ($b['my_score'] ?? '') === '' || (string) ($b['opponent_score'] ?? '') === '') {
+        // filter_var mengembalikan false (bukan null) untuk input non-angka.
+        $mineScore = filter_var($b['my_score'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999]]);
+        $oppScore = filter_var($b['opponent_score'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 999]]);
+        if ($mineScore === false || $oppScore === false || $mineScore === null || $oppScore === null) {
             Http::fail(422, 'Skor harus bilangan bulat dan tidak negatif.', ['score' => 'Skor tidak valid.']);
         }
         $iAmA = (int) $m['team_a_id'] === (int) $mine['id'];
@@ -213,19 +215,29 @@ class MatchController
         Auth::require();
         [$mine, $m, $oppId] = self::load($params['id']);
         $b = Http::body();
-        if (trim($b['reason'] ?? '') === '') Http::fail(422, 'Jelaskan alasan keberatan.', ['reason' => 'Alasan wajib diisi.']);
+        // UC-06 langkah 4: keberatan diajukan saat meninjau skor yang menunggu konfirmasi.
+        if ($m['status'] !== 'result_pending') Http::fail(409, 'Keberatan hanya bisa diajukan untuk hasil yang menunggu konfirmasi.');
+        $reason = trim((string) ($b['reason'] ?? ''));
+        if ($reason === '') Http::fail(422, 'Jelaskan alasan keberatan.', ['reason' => 'Alasan wajib diisi.']);
+        if (mb_strlen($reason) > 1000) Http::fail(422, 'Alasan maksimal 1000 karakter.', ['reason' => 'Persingkat alasan.']);
+        if (Database::one("SELECT id FROM disputes WHERE match_id = ? AND status = 'open'", [$m['id']])) {
+            Http::fail(409, 'Sengketa untuk pertandingan ini sudah diteruskan ke admin.');
+        }
         Database::run("UPDATE matches SET status='disputed' WHERE id=?", [$m['id']]);
         if (P::getResult($m['id'])) {
             Database::run("UPDATE match_results SET status='disputed' WHERE match_id=?", [$m['id']]);
         }
-        Database::run('SELECT COUNT(*) c FROM disputes', []);
-        $count = (int) Database::one('SELECT COUNT(*) c FROM disputes')['c'];
-        $code = 'DP-' . str_pad((string) ($count + 1), 3, '0', STR_PAD_LEFT);
+        // Kode berbasis id agar tidak bentrok bila ada baris sengketa yang dihapus.
         Database::run(
             "INSERT INTO disputes (code, match_id, description, status) VALUES (?,?,?,'open')",
-            [$code, $m['id'], "{$mine['team_name']}: " . trim($b['reason'])]
+            ['DP-TMP-' . bin2hex(random_bytes(4)), $m['id'], "{$mine['team_name']}: " . $reason]
         );
+        $disputeId = Database::lastId();
+        Database::run('UPDATE disputes SET code = ? WHERE id = ?', ['DP-' . str_pad((string) $disputeId, 3, '0', STR_PAD_LEFT), $disputeId]);
         Notifier::toTeam($oppId, "{$mine['team_name']} mengajukan keberatan atas hasil {$m['code']}. Kasus diteruskan ke admin.", '/tim/pertandingan');
+        foreach (Database::all("SELECT id FROM users WHERE role='admin' AND status='verified'") as $admin) {
+            Notifier::toUser($admin['id'], "Sengketa hasil baru pada {$m['code']}.", '/admin/moderasi');
+        }
         return ['message' => 'Keberatan dikirim. Admin akan meninjau sengketa ini.'];
     }
 }

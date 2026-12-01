@@ -134,7 +134,7 @@ export default function TeamProfile() {
 
   return (
     <>
-      <PageHeader title="Profil tim" subtitle="Identitas yang jelas membantu tim lain mengenal permainanmu." />
+      <PageHeader title="Profil tim" subtitle="Kota, cabang olahraga, dan level di sini dipakai untuk mencocokkan lawan sparring." />
 
       <section className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
         <Avatar name={t.team_name} src={t.logo} tone="brand" size="lg" />

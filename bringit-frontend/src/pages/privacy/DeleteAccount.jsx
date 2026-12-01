@@ -24,7 +24,6 @@ export default function DeleteAccount() {
   return (
     <>
       <Link to="/akun/privasi" className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-white"><ArrowLeft size={17} /> Kembali ke kontrol privasi</Link>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand">Privasi dan keamanan</p>
       <PageHeader title="Hapus akun & data" subtitle="Ajukan permintaan penghapusan akun untuk ditinjau tim Bringit." />
       <section className="card card-pad max-w-2xl">
         <div className="notice"><ShieldAlert size={19} className="mt-0.5 shrink-0" /><span>Pengajuan ini tidak menghapus akun secara langsung. Tim akan meninjau kewajiban pesanan, transaksi, sengketa, dan catatan yang wajib dipertahankan.</span></div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, ChevronDown, Gavel, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, ChevronDown, Gavel, ShieldCheck } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
@@ -98,7 +98,7 @@ export function VerificationPanel({ onChanged }) {
                     <td>{u.document}</td>
                     <td>
                       <button onClick={() => setSel(u)} className="inline-flex items-center gap-1 text-brand hover:underline">
-                        Tinjau <ArrowRight size={14} />
+                        Tinjau
                       </button>
                     </td>
                   </tr>
@@ -560,7 +560,7 @@ export function TransactionsTable({ limit }) {
           </label>
         </div>
         <button onClick={() => downloadCSV(rows)} className="inline-flex items-center gap-1 text-[15px] text-brand hover:underline" disabled={!rows.length}>
-          Unduh CSV <ArrowRight size={15} />
+          Unduh CSV
         </button>
       </div>
       <div className="mt-5">

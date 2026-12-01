@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, CircleHelp, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { CircleHelp, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import Logo from '../ui/Logo';
 import Avatar from '../ui/Avatar';
 import NotificationBell from './NotificationBell';
@@ -12,10 +12,10 @@ import { cx } from '../../lib/format';
 
 function identity(user) {
   if (user.role === 'team') return { name: user.team_name, sub: 'Akun tim', chip: user.city };
-  if (user.role === 'admin') return { name: `${user.name} · Admin`, sub: 'Administrator', chip: 'Terverifikasi', initials: 'NA' };
+  if (user.role === 'admin') return { name: user.name, sub: 'Administrator', chip: 'Admin' };
   const role = user.role === 'referee' ? 'Wasit' : 'Fotografer';
   const verified = user.status === 'verified';
-  return { name: user.name, sub: `${role} ${verified ? 'terverifikasi' : '· menunggu verifikasi'}`, chip: verified ? 'Terverifikasi' : 'Menunggu verifikasi' };
+  return { name: user.name, sub: verified ? `${role} terverifikasi` : `${role}, menunggu verifikasi`, chip: verified ? 'Terverifikasi' : 'Menunggu verifikasi' };
 }
 
 function SideLink({ item, onClick }) {
@@ -41,10 +41,10 @@ function SideLink({ item, onClick }) {
 function PremiumPromo() {
   return (
     <div className="mt-6 rounded-lg border border-ink-600 p-3.5">
-      <p className="text-sm font-semibold text-white">Main serius. Naik level.</p>
-      <p className="mt-1.5 text-[13px] text-muted">Ranking ELO &amp; statistik tim.</p>
+      <p className="text-sm font-semibold text-white">Premium belum aktif</p>
+      <p className="mt-1.5 text-[13px] leading-snug text-muted">Rating ELO, peringkat kota, dan grafik progres tim.</p>
       <Link to="/tim/premium" className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
-        Jelajahi Premium <ArrowRight size={14} />
+        Lihat paket Premium
       </Link>
     </div>
   );
@@ -81,7 +81,7 @@ export default function AppShell() {
       {/* ---------- Sidebar desktop ---------- */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-ink-600 bg-ink-850 px-5 pb-5 pt-8 lg:flex">
         <Logo to={nav.items[0].to} />
-        <p className="mb-2.5 mt-11 text-xs font-semibold uppercase tracking-wide text-zinc-300">{nav.section}</p>
+        <p className="mb-2 mt-10 px-3 text-[13px] font-medium text-subtle">{nav.section}</p>
         <nav className="space-y-1" aria-label="Menu utama">
           {nav.items.map((item) => (
             <SideLink key={item.to} item={item} />
@@ -188,7 +188,7 @@ export default function AppShell() {
                 <X size={22} />
               </button>
             </div>
-            <p className="mb-2.5 mt-8 text-xs font-semibold uppercase tracking-wide text-zinc-300">{nav.section}</p>
+            <p className="mb-2 mt-8 px-3 text-[13px] font-medium text-subtle">{nav.section}</p>
             <nav className="space-y-1">
               {nav.items.map((item) => (
                 <SideLink key={item.to} item={item} />
