@@ -6,7 +6,13 @@ RUN apt-get update \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
-RUN printf '%s\n' 'upload_max_filesize=4M' 'post_max_size=5M' > /usr/local/etc/php/conf.d/bringit-upload.ini
+# Konfigurasi PHP produksi: error tidak tampil ke pengguna, versi PHP tidak diumumkan.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf '%s\n' 'upload_max_filesize=4M' 'post_max_size=5M' 'expose_php=Off' 'date.timezone=Asia/Jakarta' \
+        > "$PHP_INI_DIR/conf.d/bringit.ini" \
+    && printf '%s\n' 'ServerTokens Prod' 'ServerSignature Off' 'ServerName localhost' \
+        > /etc/apache2/conf-available/bringit-security.conf \
+    && a2enconf bringit-security
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
