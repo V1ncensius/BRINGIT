@@ -80,6 +80,108 @@ Untuk menguji masa berlaku transaksi yang lebih singkat, backend menerima `MIDTR
 
 Uji performa yang tercatat menggunakan dataset lokal 50 tim; itu bukan bukti kapasitas produksi atau uptime berkelanjutan. Naskah legal resmi dan kebijakan retensi organisasi tetap perlu ditetapkan.
 
-## Deployment
+## Deployment (Railway + Vercel)
 
-Stack Docker (VPS) maupun Railway + Vercel (tanpa VPS) dijelaskan di [README deployment](deploy/README.md). Konfigurasi aplikasi saat ini mengunci pembayaran ke Midtrans Sandbox dan belum menerima pembayaran sungguhan.
+Backend PHP dan database MySQL berjalan di **Railway**, frontend React di **Vercel**. Anda tidak perlu memasang Docker: Railway membangun backend dari `bringit-backend/Dockerfile` di servernya sendiri (PHP 8.3 + Apache, port `$PORT`, migration otomatis).
+
+| Bagian | Platform | Folder repo |
+|---|---|---|
+| Database MySQL | Railway (layanan MySQL) | — |
+| Backend PHP (API) | Railway (Dockerfile) | `bringit-backend` |
+| Scheduler (deadline, pengingat, cleanup) | Railway Cron (Dockerfile sama) | `bringit-backend` |
+| Frontend React | Vercel | `bringit-frontend` |
+
+Pembayaran tetap Midtrans **Sandbox**. Siapkan: akun GitHub (repo ini), akun Railway, akun Vercel, Gmail + App Password (SMTP), dan Server Key Midtrans dari dashboard mode **Sandbox** (`SB-Mid-server-...` atau `Mid-server-...` pada akun baru).
+
+### 1. Railway — database
+
+1. Railway → **New Project** → **Deploy from GitHub repo** → pilih repo BRINGIT. (Layanan pertama ini nanti dipakai sebagai backend.)
+2. Di project yang sama: **+ Create** → **Database** → **MySQL**. Biarkan nama layanannya `MySQL`.
+
+Tabel tidak perlu diimpor manual: saat backend pertama kali start, `bin/migrate.php` mengimpor `schema.sql` ke database kosong lalu menerapkan migration 001–014.
+
+### 2. Railway — backend API
+
+Buka layanan backend (dari repo) → **Settings**:
+
+- **Root Directory**: `bringit-backend` (Railway otomatis memakai `Dockerfile` di folder itu).
+- **Healthcheck Path**: `/api/health`.
+- **Networking** → **Generate Domain**. Catat URL-nya, misalnya `https://bringit-api.up.railway.app`.
+
+Tab **Variables** (format `${{MySQL.X}}` adalah referensi otomatis ke layanan MySQL):
+
+```
+APP_ENV=production
+APP_DEBUG=0
+RUN_MIGRATIONS_ON_START=1
+DB_HOST=${{MySQL.MYSQLHOST}}
+DB_PORT=${{MySQL.MYSQLPORT}}
+DB_NAME=${{MySQL.MYSQLDATABASE}}
+DB_USER=${{MySQL.MYSQLUSER}}
+DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+JWT_SECRET=<64+ karakter acak>
+CORS_ORIGIN=https://<nama-proyek>.vercel.app
+FRONTEND_URL=https://<nama-proyek>.vercel.app
+PAYMENT_MODE=sandbox
+MIDTRANS_SERVER_KEY=SB-Mid-server-...
+MIDTRANS_NOTIFICATION_URL=https://<domain-railway-backend>/api/payments/midtrans/notification
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=<gmail Anda>
+MAIL_PASSWORD=<App Password Gmail>
+MAIL_FROM_EMAIL=<gmail Anda>
+MAIL_FROM_NAME=BRINGIT
+```
+
+`JWT_SECRET` dapat dibuat dengan `openssl rand -hex 32` (Git Bash). URL Vercel baru diketahui di langkah 4; isi sementara lalu perbarui setelahnya (backend menolak start bila `CORS_ORIGIN`/`FRONTEND_URL` bukan `https://`).
+
+Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus merespons OK. Log deploy pertama menampilkan `Skema dasar (schema.sql) diimpor` dan `14 migration diterapkan`.
+
+**Email di Railway:** paket Railway tertentu memblokir SMTP keluar (Gmail gagal dengan "Tidak dapat terhubung ke server SMTP"). Gunakan `MAIL_DRIVER`:
+
+- `MAIL_DRIVER=log` — email (termasuk link verifikasi/reset) ditulis ke log Railway (Deploy Logs, cari `BRINGIT MAIL`). Tanpa layanan email; cocok untuk demo.
+- `MAIL_DRIVER=brevo` + `BREVO_API_KEY` — kirim lewat API HTTPS Brevo (gratis), email sampai ke inbox. Alamat `MAIL_FROM_EMAIL` harus diverifikasi sebagai sender di Brevo.
+- `MAIL_DRIVER=smtp` (default) — SMTP biasa, bila paket Railway Anda tidak memblokir port 587.
+
+### 3. Railway — scheduler (cron)
+
+**+ Create** → **GitHub Repo** → repo yang sama → **Settings**:
+
+- **Root Directory**: `bringit-backend`
+- **Custom Start Command**: `sh -c "php bin/process_deadlines.php; php bin/send_match_reminders.php; php bin/cleanup.php"`
+- **Cron Schedule**: `0 * * * *` (setiap jam)
+- **Variables**: salin semua variabel backend **kecuali** `RUN_MIGRATIONS_ON_START`.
+
+### 4. Vercel — frontend
+
+1. Vercel → **Add New… → Project** → import repo BRINGIT.
+2. **Root Directory**: `bringit-frontend` (framework Vite terdeteksi; `vercel.json` sudah mengatur routing SPA).
+3. **Environment Variables**:
+   ```
+   VITE_API_BASE_URL=https://<domain-railway-backend>/api
+   VITE_USE_MOCK=false
+   VITE_SCOPE=full
+   ```
+4. **Deploy**. Catat URL produksinya (`https://<nama-proyek>.vercel.app`), lalu perbarui `CORS_ORIGIN` dan `FRONTEND_URL` di backend **dan** cron Railway bila berbeda.
+
+Variabel `VITE_*` dibaca saat build: setiap kali mengubahnya, lakukan **Redeploy** di Vercel.
+
+### 5. Admin pertama
+
+Di layanan backend Railway → **Variables**, tambahkan `ADMIN_EMAIL`, `ADMIN_NAME`, dan `ADMIN_PASSWORD` (minimal 16 karakter). Railway otomatis redeploy dan skrip start membuat akun admin (akun yang sudah ada tidak diubah). Setelah berhasil login, **hapus `ADMIN_PASSWORD`** dari Variables.
+
+Jangan jalankan skrip seed di database ini (berisi akun demo).
+
+### 6. Uji cepat
+
+- Buka URL Vercel → daftar akun tim → cek email verifikasi masuk.
+- Login admin → verifikasi akun tim.
+- Beli Premium → halaman Midtrans Sandbox terbuka → bayar QRIS lewat QRIS Simulator.
+
+### Kesesuaian dengan SRS/SDD
+
+- Sesuai SRS 3.3/3.4: backend PHP di web server Apache (container Linux di Railway), database MySQL, REST API JSON, HTTPS otomatis (Railway dan Vercel), SMTP, payment gateway Midtrans (NFR-13), token JWT (NFR-05).
+- Berbeda dengan SDD 3.2: frontend dilayani CDN Vercel dan tidak ada Nginx sebagai reverse proxy; servernya dikelola Railway, bukan Ubuntu Server sendiri. Catat sebagai *as-built* di SDD.
+- NFR-08 (backup harian) dan NFR-07 (uptime 99%) bergantung pada paket Railway. Aktifkan backup volume MySQL di Railway bila tersedia, atau ekspor berkala dengan `mysqldump` memakai kredensial dari tab Variables layanan MySQL.
+- Fitur dan harga Railway/Vercel dapat berubah; cek dokumentasi terbaru masing-masing platform.

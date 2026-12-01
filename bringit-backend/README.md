@@ -55,11 +55,11 @@ php bin/send_match_reminders.php
 php bin/process_deadlines.php --dry-run
 ```
 
-`process_deadlines.php` mengakhiri undangan sparring setelah 7 hari, memfinalkan laporan skor yang tidak disanggah setelah 48 jam, meneruskan skor berbeda menjadi sengketa, dan membatalkan booking yang tidak direspons penyedia setelah 24 jam (termasuk pembatalan/refund Midtrans Sandbox). `--dry-run` hanya menampilkan jumlah kandidat. Jalankan tanpa flag melalui scheduler setelah konfigurasi gateway siap. Pengingat pertandingan dikirim sehari sebelumnya dan aman dijalankan berulang kali. Stack deployment menjalankan ketiga pekerjaan ini setiap jam.
+`process_deadlines.php` mengakhiri undangan sparring setelah 7 hari, memfinalkan laporan skor yang tidak disanggah setelah 48 jam, meneruskan skor berbeda menjadi sengketa, dan membatalkan booking yang tidak direspons penyedia setelah 24 jam (termasuk pembatalan/refund Midtrans Sandbox). `--dry-run` hanya menampilkan jumlah kandidat. Jalankan tanpa flag melalui scheduler setelah konfigurasi gateway siap. Pengingat pertandingan dikirim sehari sebelumnya dan aman dijalankan berulang kali. Di Railway, ketiga pekerjaan ini dijalankan layanan cron setiap jam.
 
 ## Deployment
 
-Lihat [`deploy/README.md`](../deploy/README.md) untuk Docker Compose, Caddy HTTPS, migration otomatis, health check, dan backup harian. Rilis ini sengaja mengunci pembayaran pada Midtrans Sandbox; ini cocok untuk demo/UAT, bukan menerima pembayaran uang sungguhan.
+Backend dideploy ke Railway bersama database MySQL; langkahnya ada di [README utama](../README.md#deployment-railway--vercel). `Dockerfile` dan `docker-entrypoint.sh` dipakai Railway untuk membangun PHP + Apache, menyesuaikan port `$PORT`, menjalankan migration (`RUN_MIGRATIONS_ON_START=1`), dan membuat admin pertama. Rilis ini sengaja mengunci pembayaran pada Midtrans Sandbox; ini cocok untuk demo/UAT, bukan menerima pembayaran uang sungguhan.
 
 ## Struktur
 
