@@ -12,7 +12,7 @@ export default function ProviderDashboard() {
   const s = sum.data;
   return (
     <>
-      <PageHeader title="Dashboard penyedia jasa" subtitle="Kelola layanan, jadwal, dan pesanan tanpa kehilangan fokus." />
+      <PageHeader title="Dashboard penyedia jasa" subtitle="Pesanan baru, jadwal terdekat, dan pendapatan bulan ini." />
       {s && (
         <div className="mb-6 flex gap-7 border-b border-ink-600">
           <span className="-mb-px border-b-2 border-brand pb-3 text-[15px] font-medium text-white">

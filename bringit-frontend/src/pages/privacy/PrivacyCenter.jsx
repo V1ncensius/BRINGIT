@@ -36,7 +36,6 @@ export default function PrivacyCenter() {
 
   return (
     <>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand">Privasi dan keamanan</p>
       <PageHeader title="Privasi & data pribadi" subtitle="Kelola salinan data dan permintaan yang terkait dengan akun Bringit." />
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card card-pad">

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Search } from 'lucide-react';
+import { CalendarDays, Search } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import Avatar from '../../components/ui/Avatar';
@@ -12,6 +12,14 @@ import { teamService } from '../../services/teamService';
 import { matchService } from '../../services/matchService';
 import { IS_LIMITED_SCOPE } from '../../config/features';
 import { dateDay, dateDayShort, dateShort, dayMonth, num, timeRange, todayISO } from '../../lib/format';
+
+// Warna status: oranye = menunggu tindakan tim ini, hijau = selesai/sah, kuning = menunggu pihak lain.
+const ACTIVITY_TONE = {
+  'Tinjau jadwal': 'text-brand',
+  'Perlu konfirmasi': 'text-brand',
+  Terkonfirmasi: 'text-ok',
+  'Ditinjau admin': 'text-warn',
+};
 
 const STATUS_BADGE = {
   proposed: ['badge-brand', 'Perlu konfirmasi'],
@@ -83,12 +91,9 @@ export default function TeamDashboard() {
   const acts = useAsync(() => teamService.getActivities(), []);
   const matches = useAsync(() => matchService.list('active'), []);
 
-  const upcoming = (matches.data || []).filter((m) => ['proposed', 'scheduled'].includes(m.status) && (m.proposal?.date || m.match_date) >= '2026-10-01');
+  const upcoming = (matches.data || []).filter((m) => ['proposed', 'scheduled'].includes(m.status) && (m.proposal?.date || m.match_date) >= todayISO());
   const next = upcoming[0];
   const pendingResult = (matches.data || []).find((m) => m.status === 'result_pending');
-
-  // Saran wasit hanya di cakupan penuh (progres berikutnya); di progress30 endpoint booking belum ada.
-  const freeRef = null;
 
   const confirm = async () => {
     const ok = await run('confirm', () => matchService.confirmSchedule(next.id));
@@ -105,7 +110,7 @@ export default function TeamDashboard() {
     <>
       <PageHeader
         title={`Halo, ${user.team_name}.`}
-        subtitle={`${dateDay(todayISO())} · Siapkan tim untuk pertandingan berikutnya.`}
+        subtitle={dateDay(todayISO())}
         actions={
           <Link to="/tim/cari-lawan" className="btn-primary btn-lg">
             <Search size={19} className="hidden sm:block" /> Cari lawan
@@ -116,13 +121,14 @@ export default function TeamDashboard() {
       {/* Hero */}
       <section className="card flex flex-col-reverse overflow-hidden lg:flex-row">
         <div className="flex-1 p-6 sm:p-7">
-          <p className="eyebrow">Waktunya sparring</p>
-          <h2 className="mt-4 text-[26px] font-bold leading-tight sm:text-[28px]">Lawan baru. Tantangan berikutnya.</h2>
-          <p className="mt-3 text-[15px] text-muted">
-            Temukan tim {(t?.primary_sport_name || 'futsal').toLowerCase()} selevel di {t?.city || 'kotamu'}. Atur jadwal, lalu main.
+          <h2 className="font-display text-[34px] font-bold leading-none sm:text-[40px]">
+            Sparring {(t?.primary_sport_name || 'futsal').toLowerCase()} di {t?.city || 'kotamu'}
+          </h2>
+          <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-muted">
+            Lihat tim {(t?.primary_sport_name || 'futsal').toLowerCase()} dengan level yang sama, kirim undangan berisi tanggal dan lapangan, lalu tunggu mereka menerima.
           </p>
           <Link to="/tim/cari-lawan" className="btn-primary btn-lg mt-6 w-full sm:w-auto">
-            Temukan pertandingan <ArrowRight size={18} />
+            Lihat tim selevel
           </Link>
         </div>
         <img src="/images/futsal-banner.jpg" alt="Pertandingan futsal di lapangan indoor" className="h-52 w-full object-cover sm:h-60 lg:h-auto lg:w-[37%]" />
@@ -130,20 +136,22 @@ export default function TeamDashboard() {
 
       {/* Statistik */}
       <section className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Statistik tim">
-        <StatCard loading={!s} label="Pertandingan" value={s?.played} note={s && `Musim ini · ${s.sport}`} />
-        <StatCard loading={!s} label="Kemenangan" value={s?.wins} note={s && `${s.wins} menang · ${s.draws} seri · ${s.losses} kalah`} />
+        <StatCard loading={!s} label="Pertandingan" value={s?.played} note={s && `Musim ini, ${s.sport.toLowerCase()}`} />
+        <StatCard loading={!s} label="Kemenangan" value={s?.wins} note={s && `${s.draws} seri, ${s.losses} kalah`} />
         {/* SRS 1.3: ELO dan ranking hanya untuk tim Premium */}
         <StatCard
           loading={!s}
           label={`ELO ${s?.sport?.toLowerCase() || ''}`}
-          value={s && (s.is_premium ? num(s.elo) : 'Premium')}
-          note={s && (!s.is_premium ? 'Aktifkan Premium untuk rating ELO' : s.elo_last_delta ? `${s.elo_last_delta > 0 ? '+' : ''}${s.elo_last_delta} dari pertandingan terakhir` : 'Rating awal')}
+          value={s && (s.is_premium ? num(s.elo) : '—')}
+          locked={s && !s.is_premium}
+          note={s && (!s.is_premium ? 'Tersedia untuk tim Premium' : s.elo_last_delta ? `${s.elo_last_delta > 0 ? '+' : ''}${s.elo_last_delta} dari pertandingan terakhir` : 'Rating awal')}
         />
         <StatCard
           loading={!s}
           label={`Peringkat ${s?.city || ''}`}
-          value={s && (s.is_premium ? `#${s.rank}` : 'Premium')}
-          note={s && (s.is_premium ? `Dari ${s.total_teams} tim ${s.sport.toLowerCase()}` : 'Leaderboard khusus tim Premium')}
+          value={s && (s.is_premium ? `#${s.rank}` : '—')}
+          locked={s && !s.is_premium}
+          note={s && (s.is_premium ? `Dari ${s.total_teams} tim ${s.sport.toLowerCase()}` : 'Tersedia untuk tim Premium')}
         />
       </section>
 
@@ -177,19 +185,19 @@ export default function TeamDashboard() {
               <li>
                 <p className="font-semibold text-white">Lengkapi laga dengan wasit</p>
                 <p className="mt-1.5 text-[15px] text-muted">
-                  {freeRef ? `${freeRef.name} tersedia pada ${dayMonth(next.proposal?.date || next.match_date)}.` : 'Cari wasit terverifikasi untuk laga berikutnya.'}
+                  Pesan wasit terverifikasi untuk laga {dayMonth(next.proposal?.date || next.match_date)}.
                 </p>
                 <Link to="/tim/jasa" className="mt-2 inline-flex items-center gap-1 text-[15px] text-brand hover:underline">
-                  Lihat jasa olahraga <ArrowRight size={15} />
+                  Pesan wasit
                 </Link>
               </li>
             )}
             {!IS_LIMITED_SCOPE && t && !t.is_premium ? (
               <li>
                 <p className="font-semibold text-white">Premium belum aktif</p>
-                <p className="mt-1.5 text-[15px] text-muted">Aktifkan untuk mencatat progres ELO baru.</p>
+                <p className="mt-1.5 text-[15px] text-muted">Hasil pertandingan belum menambah rating ELO tim.</p>
                 <Link to="/tim/premium" className="mt-2 inline-flex items-center gap-1 text-[15px] text-brand hover:underline">
-                  Aktifkan Premium <ArrowRight size={15} />
+                  Aktifkan Premium
                 </Link>
               </li>
             ) : t ? (
@@ -228,7 +236,7 @@ export default function TeamDashboard() {
                       <td className="font-semibold text-white">{a.text}</td>
                       <td>{dateShort(a.date)}</td>
                       <td>
-                        <Link to={a.link} className="text-brand hover:underline">
+                        <Link to={a.link} className={`${ACTIVITY_TONE[a.status] || 'text-zinc-300'} hover:underline`}>
                           {a.status}
                         </Link>
                       </td>
@@ -242,7 +250,7 @@ export default function TeamDashboard() {
                 <li key={i} className="py-4 first:pt-0">
                   <p className="font-semibold text-white">{a.text}</p>
                   <p className="mt-1.5 text-[15px] text-muted">{dateShort(a.date)}</p>
-                  <Link to={a.link} className="mt-1.5 inline-block text-[15px] text-brand">
+                  <Link to={a.link} className={`mt-1.5 inline-block text-[15px] ${ACTIVITY_TONE[a.status] || 'text-zinc-300'}`}>
                     {a.status}
                   </Link>
                 </li>

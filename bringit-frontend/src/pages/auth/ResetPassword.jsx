@@ -32,8 +32,7 @@ export default function ResetPassword() {
 
   return (
     <section className="mx-auto max-w-md py-8">
-      <p className="eyebrow">Keamanan akun</p>
-      <h1 className="mt-3 text-3xl font-bold text-white">Atur ulang kata sandi</h1>
+      <h1 className="text-[40px] leading-none">Atur ulang kata sandi</h1>
       {done ? (
         <><p className="mt-4 text-sm text-muted">{error}</p><Link to="/masuk"><Button className="mt-6">Masuk ke BRINGIT</Button></Link></>
       ) : (

@@ -1,19 +1,22 @@
 import { Link, Outlet } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
 import Logo from '../ui/Logo';
 
-const TAGS = ['Futsal', 'Basket', 'Bulu Tangkis'];
+// Enam cabang olahraga versi awal (SRS 1.3).
+const TAGS = ['Futsal', 'Basket', 'Tenis', 'Padel', 'Bulu Tangkis', 'Mini Soccer'];
 
 function Hero({ compact = false }) {
   return (
     <>
-      <p className="eyebrow">Bukan sekadar main.</p>
-      <h2 className={compact ? 'mt-4 text-[34px] font-bold leading-[1.12]' : 'mt-4 text-[44px] font-bold leading-[1.12] xl:text-[52px]'}>
-        Lawan seimbang.
+      <h2 className={compact ? 'font-display text-[26px] font-semibold leading-[1.05] text-zinc-200' : 'font-display text-[56px] font-bold leading-[0.98] xl:text-[68px]'}>
+        Cari lawan sparring
         <br />
-        Permainan lebih seru.
+        selevel di kotamu.
       </h2>
-      <p className={compact ? 'mt-4 text-[15px] text-muted' : 'mt-5 text-[17px] text-zinc-300'}>Temukan tim, atur sparring, dan buktikan kemampuanmu di lapangan.</p>
+      {!compact && (
+        <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-zinc-300">
+          Cocokkan tim berdasarkan kota, cabang olahraga, dan level. Atur jadwal, catat skor, dan pesan wasit atau fotografer untuk laganya.
+        </p>
+      )}
     </>
   );
 }
@@ -46,20 +49,16 @@ export default function AuthLayout() {
           <div className="lg:hidden">
             <Logo />
           </div>
-          <p className="hidden text-sm text-muted lg:block">Olahraga nyata. Tantangan nyata.</p>
-          <button className="inline-flex items-center gap-1 text-sm text-zinc-200" aria-label="Bahasa: Indonesia">
-            ID <ChevronDown size={14} />
-          </button>
         </div>
 
         {/* Hero mobile */}
         <div className="relative mt-8 grid grid-cols-[1fr_46%] items-center gap-2 lg:hidden">
           <div className="relative z-10">
             <Hero compact />
-            <p className="mt-5 text-sm text-zinc-200">{TAGS.join(' · ')}</p>
+            <p className="mt-3 text-[13px] leading-snug text-muted">{TAGS.join(', ')}</p>
           </div>
           <div className="relative -mr-5 self-stretch">
-            <img src="/images/hero-sports.jpg" alt="" className="h-full max-h-[300px] w-full object-cover object-left-top" />
+            <img src="/images/hero-sports.jpg" alt="" className="h-full max-h-[180px] w-full object-cover object-left-top" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
           </div>
         </div>

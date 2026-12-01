@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, Check, ShieldCheck, Users } from 'lucide-react';
+import { Camera, Check, ShieldCheck, Users } from 'lucide-react';
 import { Input, Select } from '../../components/ui/Field';
 import Button from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -74,9 +74,8 @@ export default function Register() {
   if (submittedEmail) {
     return (
       <section className="py-10">
-        <p className="eyebrow">Satu langkah lagi</p>
-        <h1 className="mt-3 text-3xl font-bold text-white">Verifikasi email</h1>
-        <p className="mt-4 text-sm leading-6 text-muted">Kami mengirim tautan verifikasi ke <strong className="text-white">{submittedEmail}</strong>. Setelah email terverifikasi, admin akan meninjau akun Anda sesuai SRS.</p>
+        <h1 className="text-[40px] leading-none">Cek email Anda</h1>
+        <p className="mt-4 text-sm leading-6 text-muted">Kami mengirim tautan verifikasi ke <strong className="text-white">{submittedEmail}</strong>. Buka tautan itu untuk memverifikasi akun. Setelah itu admin meninjau akun sebelum Anda bisa memakai seluruh fitur.</p>
         <Button onClick={resend} className="mt-6 w-full">Kirim ulang tautan</Button>
         <p className="mt-6 text-sm text-muted">Sudah verifikasi email? <Link to="/masuk" className="font-semibold text-brand hover:underline">Masuk</Link></p>
       </section>
@@ -85,8 +84,7 @@ export default function Register() {
 
   return (
     <>
-      <p className="eyebrow">Mulai perjalananmu</p>
-      <h1 className="mt-3 text-[34px] font-bold leading-tight sm:text-[38px]">Satu lapangan. Banyak peran.</h1>
+      <h1 className="text-[42px] leading-none sm:text-[48px]">Buat akun Bringit</h1>
       <p className="mt-3 text-base text-muted">{IS_PROGRESS30 ? 'Buat akun tim untuk mencari lawan sparring.' : 'Bergabung sebagai tim atau penyedia jasa olahraga.'}</p>
 
       <form onSubmit={submit} noValidate className="mt-8">
@@ -148,7 +146,7 @@ export default function Register() {
       <p className="mt-7 text-[15px] text-muted">
         Sudah punya akun?{' '}
         <Link to="/masuk" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
-          Masuk <ArrowRight size={15} />
+          Masuk
         </Link>
       </p>
     </>

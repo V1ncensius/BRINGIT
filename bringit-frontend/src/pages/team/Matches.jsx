@@ -278,7 +278,7 @@ function ResultCard({ match, team, onChange }) {
           </>
         }
       >
-        <p className="mb-4 text-sm text-muted">Admin akan meninjau laporan kedua tim dan menetapkan hasil akhir (UC-18). Sertakan alasan yang jelas.</p>
+        <p className="mb-4 text-sm text-muted">Admin akan meninjau laporan kedua tim dan menetapkan hasil akhir. Tulis skor yang menurut tim Anda benar dan alasannya.</p>
         <Textarea label="Alasan keberatan" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: gol kedua lawan terjadi setelah waktu habis." />
         <p className="hint">Skor menurut tim Anda: {mine ? `${mine[myKey]}–${mine[oppKey]}` : 'belum diisi'}</p>
       </Modal>
@@ -364,7 +364,7 @@ export default function Matches() {
 
   return (
     <>
-      <PageHeader title="Pertandingan" subtitle="Satu tempat untuk jadwal, hasil, dan kesepakatan kedua tim." />
+      <PageHeader title="Pertandingan" subtitle="Jadwal yang perlu disepakati, hasil yang perlu dikonfirmasi, dan riwayat pertandingan tim." />
       <Tabs
         value={tab}
         onChange={(v) => setParams(v === 'aktif' ? {} : { tab: v })}
