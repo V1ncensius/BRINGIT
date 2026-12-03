@@ -10,6 +10,12 @@ if [ "${RUN_MIGRATIONS_ON_START:-0}" = "1" ]; then
     php /var/www/html/bin/migrate.php
 fi
 
+# Optional matchmaking demo data: SEED_DUMMY_TEAMS=1 creates verified dummy teams for every
+# city × sport × level (idempotent; existing accounts are skipped). Remove the flag afterwards.
+if [ "${SEED_DUMMY_TEAMS:-0}" = "1" ]; then
+    php /var/www/html/database/seed_dummy_teams.php || true
+fi
+
 # Optional first-admin bootstrap for platforms without shell access: set ADMIN_EMAIL and
 # ADMIN_PASSWORD (16+ chars) in the dashboard, deploy once, then remove ADMIN_PASSWORD.
 # An existing account is never modified.
