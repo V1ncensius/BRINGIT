@@ -4,3 +4,5 @@ dist/
 bringit-backend/config.php
 *.log
 .vercel/
+# Daftar akun demo berisi kata sandi; jangan di-commit
+AKUN-DUMMY-DEMO.md

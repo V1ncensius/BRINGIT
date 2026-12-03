@@ -14,10 +14,13 @@ php bin/migrate.php
 php database/seed.php                    # data tim demo (opsional)
 php database/seed_progress50.php         # admin + data moderasi demo (opsional)
 php database/seed_progress50_demo.php    # akun tim/penyedia dan skenario demo (opsional)
+php database/seed_dummy_teams.php        # 108 tim dummy untuk matchmaking (opsional)
 php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
 `bin/migrate.php` menjalankan migration `001`–`013` dan mencatat checksum agar tidak terulang tanpa sengaja. Untuk database lama yang sudah menjalankan migration `001`–`005` secara manual, catat baseline satu kali dengan `php bin/migrate.php --baseline=005`, lalu jalankan `php bin/migrate.php` untuk migration baru. Jangan impor ulang `schema.sql` pada database berisi data karena file tersebut menghapus tabel.
+
+Tim dummy matchmaking (`database/seed_dummy_teams.php`) membuat tim terverifikasi untuk setiap kota × cabang aktif × level, minimal 3 tim per kombinasi, dengan email `<kota>.<level>.<n>@dummy.bringit.test`. Skrip ini idempoten. Set `DUMMY_TEAM_PASSWORD` (minimal 8 karakter) agar akun dummy bisa dipakai login. Di Railway, set `SEED_DUMMY_TEAMS=1` (dan opsional `DUMMY_TEAM_PASSWORD`), deploy sekali, lalu hapus variabelnya.
 
 Mode lokal tanpa SMTP menyimpan tautan verifikasi/reset di `storage/dev-mailbox.log` yang hanya untuk development dan diabaikan Git. Pada production, SMTP wajib dikonfigurasi; server menolak start jika secret, HTTPS origin, Server Key Sandbox, atau email tidak valid.
 
