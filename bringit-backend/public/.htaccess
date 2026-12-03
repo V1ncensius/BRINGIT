@@ -1,4 +1,9 @@
 Options -Indexes
+# Apache tidak meneruskan header Authorization ke PHP secara default; tanpa ini
+# setiap request ber-token (Bearer JWT) ditolak 401 di production.
+CGIPassAuth On
 RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [QSA,L]

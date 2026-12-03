@@ -6,9 +6,23 @@ class Auth
     public static $team = null;
 
     /** Wajib login; bila $mustBeTeam, peran harus 'team'. Mengembalikan user. */
+    /** Header Authorization dari berbagai SAPI (Apache mod_php, CGI/rewrite, built-in server). */
+    private static function authorizationHeader()
+    {
+        foreach (['HTTP_AUTHORIZATION', 'REDIRECT_HTTP_AUTHORIZATION'] as $key) {
+            if (!empty($_SERVER[$key])) return (string) $_SERVER[$key];
+        }
+        if (function_exists('getallheaders')) {
+            foreach (getallheaders() as $name => $value) {
+                if (strcasecmp($name, 'Authorization') === 0) return (string) $value;
+            }
+        }
+        return '';
+    }
+
     public static function require($mustBeTeam = true)
     {
-        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+        $header = self::authorizationHeader();
         if (!preg_match('/^Bearer\s+(.+)$/i', trim($header), $m)) {
             Http::fail(401, 'Sesi berakhir. Silakan masuk kembali.');
         }
