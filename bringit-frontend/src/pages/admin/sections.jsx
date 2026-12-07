@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, ChevronDown, Gavel, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, ChevronDown, Gavel, ShieldCheck, Sparkles } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
@@ -604,3 +604,81 @@ export function TransactionsTable({ limit }) {
   );
 }
 
+/* ---------------- Model AI matchmaking (FR-28) ---------------- */
+export const AI_FEATURE_LABEL = {
+  elo_gap: 'Selisih ELO',
+  level_diff: 'Selisih level',
+  same_city: 'Satu kota',
+  schedule_overlap: 'Kecocokan jadwal',
+  accept_rate: 'Rasio menerima undangan',
+  cancel_rate: 'Rasio membatalkan',
+  violations: 'Catatan pelanggaran',
+  activity: 'Keaktifan 90 hari',
+  played_before: 'Pernah bertanding',
+};
+const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`);
+
+export function AiModelPanel() {
+  const m = useAsync(() => adminService.mlModel(), []);
+  if (m.loading) return <LoadingBlock rows={3} />;
+  if (m.error) return <ErrorState error={m.error} onRetry={m.reload} />;
+  const d = m.data;
+  if (!d.active) {
+    return (
+      <div className="card">
+        <EmptyState icon={Sparkles} title="Model AI belum aktif" text="Berkas model tidak ditemukan. Pencarian lawan memakai urutan ELO terdekat." />
+      </div>
+    );
+  }
+  const max = Math.max(...d.weights.map((w) => Math.abs(w.weight)), 0.001);
+  return (
+    <div className="space-y-6">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Model Logistic Regression" value={`v${d.version}`} note={`${d.name} · ${d.library || ''}`} />
+        <StatCard label="ROC-AUC (data uji)" value={d.metrics.roc_auc?.toFixed(3)} note={`Validasi silang 5-fold: ${d.metrics.cv_roc_auc?.toFixed(3)}`} />
+        <StatCard label="Akurasi" value={pct(d.metrics.accuracy)} note={`Precision ${pct(d.metrics.precision)} · Recall ${pct(d.metrics.recall)}`} />
+        <StatCard label="Data latih" value={`${d.training.rows} baris`} note={`${d.training.synthetic_rows} sintetis · ${d.training.real_rows} nyata · dilatih ${dateShort(d.trained_at.slice(0, 10))}`} />
+      </section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section className="card card-pad">
+          <h2 className="card-title">Bobot fitur model</h2>
+          <p className="mt-1 text-sm text-muted">Hijau menaikkan skor kecocokan, merah menurunkan. Panjang batang = kekuatan pengaruh.</p>
+          <ul className="mt-5 space-y-3">
+            {d.weights.map((w) => (
+              <li key={w.feature} className="grid grid-cols-[150px_1fr_56px] items-center gap-3 text-sm">
+                <span className="text-zinc-200">{AI_FEATURE_LABEL[w.feature] || w.feature}</span>
+                <span className="h-2 rounded bg-ink-700">
+                  <span className={cx('block h-2 rounded', w.weight >= 0 ? 'bg-ok' : 'bg-danger')} style={{ width: `${(Math.abs(w.weight) / max) * 100}%` }} />
+                </span>
+                <span className={cx('text-right tabular-nums', w.weight >= 0 ? 'text-ok' : 'text-danger')}>{w.weight > 0 ? '+' : ''}{w.weight.toFixed(2)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="card card-pad">
+          <h2 className="card-title">Perbandingan algoritma</h2>
+          <p className="mt-1 text-sm text-muted">Diuji pada data yang sama. Logistic Regression dipilih karena akurat, ringan, dan dapat menjelaskan alasan rekomendasi.</p>
+          <div className="table-wrap mt-4">
+            <table className="table !min-w-0">
+              <thead><tr><th>Algoritma</th><th className="text-right">ROC-AUC</th><th className="text-right">Akurasi</th></tr></thead>
+              <tbody>
+                {d.comparison.map((c) => (
+                  <tr key={c.model}>
+                    <td>{c.model}{c.model === 'Logistic Regression' && <span className="badge-brand ml-2">Dipakai</span>}</td>
+                    <td className="text-right tabular-nums">{c.roc_auc.toFixed(3)}</td>
+                    <td className="text-right tabular-nums">{pct(c.accuracy)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="divider my-5" />
+          <h3 className="font-semibold text-white">Data nyata untuk pelatihan ulang</h3>
+          <p className="mt-2 text-[15px] text-muted">
+            {d.real_labeled} undangan sudah memiliki hasil ({d.real_accepted} diterima). Ekspor dengan <code className="text-zinc-200">php bin/export_matchmaking_dataset.php</code>, lalu jalankan ulang notebook <code className="text-zinc-200">ml/train.ipynb</code>.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

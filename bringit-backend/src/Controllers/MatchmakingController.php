@@ -26,21 +26,31 @@ class MatchmakingController
             if (!empty($q['level'])) { $sql .= ' AND level = ?'; $params[] = $q['level']; }
             $list = Database::all($sql, $params);
         }
+        // FR-28: skor kecocokan AI untuk tiap kandidat (null bila model tidak tersedia).
+        $model = MatchRecommender::info();
+        $stats = $model ? MatchRecommender::teamStats(array_column($list, 'id')) : [];
+        $past = $model ? MatchRecommender::pastOpponents($mine['id']) : [];
         $cards = [];
         foreach ($list as $t) {
             $card = P::teamCard($t, $sid);
             $card['elo_gap'] = $card['elo'] - $myElo;
+            $card['ai'] = $model ? MatchRecommender::predict(MatchRecommender::features($mine, $t, $myElo, $card['elo'], $stats[(int) $t['id']] ?? [], isset($past[(int) $t['id']]))) : null;
             $cards[] = $card;
         }
-        $sort = $q['sort'] ?? 'elo_nearest';
+        $sort = $q['sort'] ?? ($model ? 'ai' : 'elo_nearest');
+        if ($sort === 'ai' && !$model) $sort = 'elo_nearest';
+        $nearest = function ($a, $b) { return abs($a['elo_gap']) <=> abs($b['elo_gap']); };
         if ($sort === 'elo_desc') usort($cards, function ($a, $b) { return $b['elo'] <=> $a['elo']; });
         elseif ($sort === 'wins') usort($cards, function ($a, $b) { return $b['wins'] <=> $a['wins']; });
-        else usort($cards, function ($a, $b) { return abs($a['elo_gap']) <=> abs($b['elo_gap']); });
+        elseif ($sort === 'ai') usort($cards, function ($a, $b) use ($nearest) { return ($b['ai']['probability'] <=> $a['ai']['probability']) ?: $nearest($a, $b); });
+        else usort($cards, $nearest);
 
         return [
             'items' => $cards,
             'my_elo' => $myElo,
             'my_sports' => array_map([P::class, 'sportName'], P::teamSports($mine['id'])),
+            'sort' => $sort,
+            'ai_model' => $model,
         ];
     }
 

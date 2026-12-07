@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Inbox, Send, SlidersHorizontal, SearchX } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Inbox, Send, SlidersHorizontal, SearchX, Sparkles } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
 import Avatar from '../../components/ui/Avatar';
@@ -19,10 +19,49 @@ import DeadlineCountdown from '../../components/ui/DeadlineCountdown';
 const PAGE = 4;
 const TONE = { ok: 'text-ok', warn: 'text-warn', danger: 'text-danger' };
 const SORTS = [
+  ['ai', 'Rekomendasi AI'],
   ['elo_nearest', 'ELO terdekat'],
   ['elo_desc', 'ELO tertinggi'],
   ['wins', 'Kemenangan terbanyak'],
 ];
+
+const aiTone = (score) => (score >= 70 ? 'badge-ok' : score >= 40 ? 'badge-warn' : 'badge-neutral');
+
+/** FR-28: skor kecocokan dari model machine learning. */
+function AiBadge({ ai }) {
+  if (!ai) return null;
+  return (
+    <span className={aiTone(ai.score)} title="Skor kecocokan dari model AI">
+      <Sparkles size={12} /> Cocok {ai.score}%
+    </span>
+  );
+}
+
+function AiInsight({ ai }) {
+  if (!ai) return null;
+  return (
+    <div className="mt-5 rounded-lg border border-ink-600 bg-ink-750 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 font-semibold text-white"><Sparkles size={16} className="text-brand" /> Analisis AI</p>
+        <span className="text-xl font-bold text-white">{ai.score}%</span>
+      </div>
+      <div className="mt-2 h-1.5 rounded bg-ink-700">
+        <div className={cx('h-1.5 rounded', ai.score >= 70 ? 'bg-ok' : ai.score >= 40 ? 'bg-warn' : 'bg-zinc-500')} style={{ width: `${Math.max(ai.score, 2)}%` }} />
+      </div>
+      <p className="mt-2 text-[13px] text-muted">Perkiraan peluang undangan diterima dan pertandingan benar-benar berlangsung.</p>
+      {ai.reasons.length > 0 && (
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {ai.reasons.map((r) => <li key={r} className="flex gap-2 text-zinc-200"><Check size={15} className="mt-0.5 shrink-0 text-ok" />{r}</li>)}
+        </ul>
+      )}
+      {ai.concerns.length > 0 && (
+        <ul className="mt-2 space-y-1.5 text-sm">
+          {ai.concerns.map((r) => <li key={r} className="flex gap-2 text-zinc-300"><AlertTriangle size={15} className="mt-0.5 shrink-0 text-warn" />{r}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 const nextSaturday = () => {
   const d = new Date();
@@ -35,13 +74,17 @@ function TeamRow({ team, selected, onPick }) {
     <article className={cx('card flex flex-wrap items-center gap-4 p-5 transition-colors', selected ? 'border-brand bg-brand-soft' : 'hover:border-ink-500')}>
       <Avatar initials={team.initials} src={team.logo} />
       <div className="min-w-0 flex-1">
-        <h3 className="text-lg font-semibold text-white">{team.team_name}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-lg font-semibold text-white">{team.team_name}</h3>
+          <AiBadge ai={team.ai} />
+        </div>
         <p className="mt-1 text-[15px] text-muted">
           {team.city} · {team.sport} · {team.level}
         </p>
         <p className="mt-1 text-[13px] text-muted">
           {team.area} · {team.wins} menang / {team.played} laga
         </p>
+        {team.ai?.reasons?.[0] && <p className="mt-1 flex items-center gap-1.5 text-[13px] text-zinc-300"><Sparkles size={12} className="text-brand" />{team.ai.reasons.slice(0, 2).join(' · ')}</p>}
       </div>
       <div className="flex w-full items-center justify-between gap-6 sm:w-auto">
         <div className="sm:text-center">
@@ -86,6 +129,7 @@ function ProposePanel({ team, sport, onSent }) {
         </div>
       </div>
       <p className="mt-4 text-[15px] leading-relaxed text-muted">{team.about}</p>
+      <AiInsight ai={team.ai} />
       <div className="divider my-5" />
       <dl className="space-y-3 text-[15px]">
         <div className="flex justify-between gap-4">
@@ -205,7 +249,7 @@ export default function FindOpponent() {
   const incoming = useAsync(() => matchmakingService.listRequests('incoming'), []);
   const [draft, setDraft] = useState(null);
   const [filter, setFilter] = useState(null);
-  const [sort, setSort] = useState('elo_nearest');
+  const [sort, setSort] = useState('ai');
   const [shown, setShown] = useState(PAGE);
   const [picked, setPicked] = useState(null);
   const panelRef = useRef(null);
@@ -236,6 +280,10 @@ export default function FindOpponent() {
   };
 
   const items = result.data?.items || [];
+  const aiModel = result.data?.ai_model;
+  // Tanpa model AI di server, opsi "Rekomendasi AI" disembunyikan dan urutan kembali ke ELO.
+  const sortOptions = result.data && !aiModel ? SORTS.filter(([v]) => v !== 'ai') : SORTS;
+  const sortValue = result.data?.sort || sort;
 
   return (
     <>
@@ -298,8 +346,8 @@ export default function FindOpponent() {
                   <p className="font-semibold text-white">{result.loading ? 'Mencari…' : `${items.length} tim sesuai preferensimu`}</p>
                   <label className="relative inline-flex items-center text-sm text-muted">
                     <span className="sr-only">Urutkan</span>
-                    <select value={sort} onChange={(e) => setSort(e.target.value)} className="cursor-pointer appearance-none bg-transparent pr-5 text-right hover:text-white focus:outline-none">
-                      {SORTS.map(([v, l]) => (
+                    <select value={sortValue} onChange={(e) => setSort(e.target.value)} className="cursor-pointer appearance-none bg-transparent pr-5 text-right hover:text-white focus:outline-none">
+                      {sortOptions.map(([v, l]) => (
                         <option key={v} value={v} className="bg-ink-800">
                           {l}
                         </option>
@@ -318,6 +366,12 @@ export default function FindOpponent() {
                   </div>
                 ) : (
                   <>
+                    {aiModel && sortValue === 'ai' && (
+                      <p className="mb-4 flex items-start gap-2 rounded-lg bg-brand-soft px-4 py-3 text-sm text-zinc-200">
+                        <Sparkles size={16} className="mt-0.5 shrink-0 text-brand" />
+                        Diurutkan oleh model AI (machine learning) berdasarkan peluang undangan diterima dan pertandingan berlangsung: ELO, level, kota, jadwal, dan rekam jejak tim.
+                      </p>
+                    )}
                     <div className="space-y-4">
                       {items.slice(0, shown).map((t) => (
                         <TeamRow key={t.id} team={t} selected={picked?.id === t.id} onPick={pick} />

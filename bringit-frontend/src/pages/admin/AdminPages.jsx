@@ -1,5 +1,5 @@
 import PageHeader from '../../components/ui/PageHeader';
-import { CommissionForm, DisputePanel, ModerationPanel, PlanForm, SportsPanel, TransactionsTable, VerificationPanel } from './sections';
+import { AiModelPanel, CommissionForm, DisputePanel, ModerationPanel, PlanForm, SportsPanel, TransactionsTable, VerificationPanel } from './sections';
 
 export function AdminVerification() {
   return (
@@ -52,6 +52,15 @@ export function AdminTransactions() {
     <>
       <PageHeader title="Laporan transaksi" subtitle="Langganan premium dan pemesanan jasa yang diproses payment gateway." />
       <TransactionsTable />
+    </>
+  );
+}
+
+export function AdminAiModel() {
+  return (
+    <>
+      <PageHeader title="Model AI matchmaking" subtitle="Model machine learning yang memberi skor kecocokan lawan sparring (FR-28)." />
+      <AiModelPanel />
     </>
   );
 }

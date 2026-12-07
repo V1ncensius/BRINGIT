@@ -23,4 +23,5 @@ export const adminService = {
   addSport: (name) => api.post('/admin/sports', { name }),
   toggleSport: (id, active) => api.patch(`/admin/sports/${id}`, { active }),
   transactions: (filter) => api.get('/admin/transactions', filter),
+  mlModel: () => api.get('/admin/ml-model'),
 };

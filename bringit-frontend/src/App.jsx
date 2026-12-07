@@ -37,6 +37,7 @@ const AdminModeration = lazy(() => AdminPages().then((m) => ({ default: m.AdminM
 const AdminPlans = lazy(() => AdminPages().then((m) => ({ default: m.AdminPlans })));
 const AdminSports = lazy(() => AdminPages().then((m) => ({ default: m.AdminSports })));
 const AdminTransactions = lazy(() => AdminPages().then((m) => ({ default: m.AdminTransactions })));
+const AdminAiModel = lazy(() => AdminPages().then((m) => ({ default: m.AdminAiModel })));
 
 function Home() {
   const { user, booting } = useAuth();
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="paket" element={page(<AdminPlans />)} />
           <Route path="cabang" element={page(<AdminSports />)} />
           <Route path="transaksi" element={page(<AdminTransactions />)} />
+          <Route path="model-ai" element={page(<AdminAiModel />)} />
         </Route>
       </Route>
       )}

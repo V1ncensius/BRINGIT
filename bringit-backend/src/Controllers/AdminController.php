@@ -430,6 +430,26 @@ class AdminController
         return ['message' => $active ? 'Cabang olahraga diaktifkan.' : 'Cabang olahraga dinonaktifkan.'];
     }
 
+    /** FR-28: status model AI rekomendasi lawan (dipantau admin). */
+    public static function mlModel()
+    {
+        self::user();
+        $real = Database::one("SELECT COUNT(*) total, SUM(status='accepted') accepted FROM opponent_requests WHERE status IN ('accepted','rejected','expired')");
+        $m = MatchRecommender::model();
+        $base = ['real_labeled' => (int) $real['total'], 'real_accepted' => (int) ($real['accepted'] ?? 0)];
+        if (!$m) return $base + ['active' => false];
+        $weights = [];
+        foreach (MatchRecommender::FEATURES as $i => $f) $weights[] = ['feature' => $f, 'weight' => (float) $m['coef'][$i]];
+        usort($weights, function ($a, $b) { return abs($b['weight']) <=> abs($a['weight']); });
+        return $base + [
+            'active' => true,
+            'name' => $m['name'], 'version' => $m['version'], 'algorithm' => $m['algorithm'],
+            'library' => $m['library'] ?? null, 'trained_at' => $m['trained_at'],
+            'metrics' => $m['metrics'] ?? [], 'comparison' => $m['comparison'] ?? [],
+            'training' => $m['training'] ?? [], 'weights' => $weights,
+        ];
+    }
+
     public static function transactions()
     {
         self::user();

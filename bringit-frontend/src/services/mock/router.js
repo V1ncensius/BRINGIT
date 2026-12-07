@@ -6,6 +6,7 @@
 import { ApiError } from '../apiClient.js';
 import { db, save, nextId } from './db.js';
 import { calcElo } from '../../lib/elo.js';
+import { aiModelInfo, features as aiFeatures, mlModelAdmin, predict as aiPredict, teamStats as aiTeamStats } from './recommender.js';
 
 const LATENCY = 220;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -392,11 +393,19 @@ on('GET', '/teams', ({ user, query }) => {
   let list = D().teams.filter((t) => t.id !== mine.id && t.verified && t.sports.includes(sid));
   if (query.city) list = list.filter((t) => t.city === query.city);
   if (query.level) list = list.filter((t) => t.level === query.level);
-  const cards = list.map((t) => ({ ...teamCard(t, sid), elo_gap: getElo(t.id, sid).rating - myElo }));
-  if (query.sort === 'elo_desc') cards.sort((a, b) => b.elo - a.elo);
-  else if (query.sort === 'wins') cards.sort((a, b) => b.wins - a.wins);
-  else cards.sort((a, b) => Math.abs(a.elo_gap) - Math.abs(b.elo_gap));
-  return { items: cards, my_elo: myElo, my_sports: mine.sports.map(sportName) };
+  // FR-28: skor kecocokan AI (model yang sama dengan backend).
+  const past = new Set(D().matches.filter((m) => m.status === 'final' && (m.team_a_id === mine.id || m.team_b_id === mine.id)).map((m) => (m.team_a_id === mine.id ? m.team_b_id : m.team_a_id)));
+  const cards = list.map((t) => {
+    const elo = getElo(t.id, sid).rating;
+    return { ...teamCard(t, sid), elo_gap: elo - myElo, ai: aiPredict(aiFeatures(mine, t, myElo, elo, aiTeamStats(t.id, D()), past.has(t.id))) };
+  });
+  const sort = query.sort || 'ai';
+  const nearest = (a, b) => Math.abs(a.elo_gap) - Math.abs(b.elo_gap);
+  if (sort === 'elo_desc') cards.sort((a, b) => b.elo - a.elo);
+  else if (sort === 'wins') cards.sort((a, b) => b.wins - a.wins);
+  else if (sort === 'ai') cards.sort((a, b) => b.ai.probability - a.ai.probability || nearest(a, b));
+  else cards.sort(nearest);
+  return { items: cards, my_elo: myElo, my_sports: mine.sports.map(sportName), sort, ai_model: aiModelInfo() };
 });
 on('GET', '/teams/:id', ({ params }) => {
   const t = teamById(Number(params.id)) || fail(404, 'Tim tidak ditemukan.');
@@ -929,6 +938,10 @@ on('PATCH', '/admin/sports/:id', ({ user, params, body }) => {
   s.active = !!body.active;
   save();
   return { message: `${s.name} ${s.active ? 'diaktifkan' : 'dinonaktifkan'}.` };
+});
+on('GET', '/admin/ml-model', ({ user }) => {
+  adminOnly(user);
+  return mlModelAdmin(D());
 });
 on('GET', '/admin/transactions', ({ user, query }) => {
   adminOnly(user);

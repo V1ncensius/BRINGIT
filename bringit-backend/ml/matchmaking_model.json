@@ -1,0 +1,87 @@
+{
+  "name": "bringit-matchmaking",
+  "version": "1.0.0",
+  "algorithm": "logistic_regression",
+  "library": "scikit-learn 1.9.1",
+  "trained_at": "2026-12-07T12:17:56+07:00",
+  "features": [
+    "elo_gap",
+    "level_diff",
+    "same_city",
+    "schedule_overlap",
+    "accept_rate",
+    "cancel_rate",
+    "violations",
+    "activity",
+    "played_before"
+  ],
+  "scaler": {
+    "mean": [
+      1.517509,
+      0.78186,
+      0.420207,
+      0.206739,
+      0.57449,
+      0.054073,
+      0.161883,
+      0.222694,
+      0.031382
+    ],
+    "scale": [
+      1.116341,
+      0.68152,
+      0.493592,
+      0.237786,
+      0.163296,
+      0.093198,
+      0.431501,
+      0.154464,
+      0.174347
+    ]
+  },
+  "coef": [
+    -0.832509,
+    -0.509386,
+    0.415547,
+    0.263201,
+    0.114688,
+    -0.110167,
+    -0.310414,
+    0.149285,
+    0.08259
+  ],
+  "intercept": -0.447836,
+  "metrics": {
+    "roc_auc": 0.811,
+    "cv_roc_auc": 0.792,
+    "accuracy": 0.729,
+    "precision": 0.703,
+    "recall": 0.641,
+    "f1": 0.67
+  },
+  "comparison": [
+    {
+      "model": "Logistic Regression",
+      "roc_auc": 0.811,
+      "accuracy": 0.729
+    },
+    {
+      "model": "Decision Tree",
+      "roc_auc": 0.775,
+      "accuracy": 0.696
+    },
+    {
+      "model": "Random Forest",
+      "roc_auc": 0.805,
+      "accuracy": 0.728
+    }
+  ],
+  "training": {
+    "rows": 3267,
+    "train_rows": 2613,
+    "test_rows": 654,
+    "positive_rate": 0.4294,
+    "synthetic_rows": 3267,
+    "real_rows": 0
+  }
+}

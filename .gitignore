@@ -6,3 +6,8 @@ bringit-backend/config.php
 .vercel/
 # Daftar akun demo berisi kata sandi; jangan di-commit
 AKUN-DUMMY-DEMO.md
+
+# Data nyata hasil ekspor database (dibuat ulang kapan saja)
+ml/data/real.csv
+__pycache__/
+.ipynb_checkpoints/

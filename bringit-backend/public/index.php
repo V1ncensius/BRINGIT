@@ -94,6 +94,7 @@ $router->on('PUT', '/api/admin/plans/:id', function ($p) { return AdminControlle
 $router->on('PUT', '/api/admin/commission', function () { return AdminController::saveCommission(); });
 $router->on('POST', '/api/admin/sports', function () { return AdminController::addSport(); });
 $router->on('PATCH', '/api/admin/sports/:id', function ($p) { return AdminController::toggleSport($p); });
+$router->on('GET', '/api/admin/ml-model', function () { return AdminController::mlModel(); });
 $router->on('GET', '/api/admin/transactions', function () { return AdminController::transactions(); });
 
 // --- Master cabang (publik) ---

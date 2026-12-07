@@ -1,6 +1,6 @@
 import {
   BadgeCheck, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ClipboardList, CreditCard, House, LayoutGrid,
-  List, Search, Shield, Trophy, User, Users, Wallet,
+  List, Search, Shield, Sparkles, Trophy, User, Users, Wallet,
 } from 'lucide-react';
 
 /**
@@ -43,6 +43,7 @@ export const NAV = {
       { to: '/admin/paket', label: 'Paket & komisi', icon: CreditCard, mobile: 'Konfigurasi' },
       { to: '/admin/cabang', label: 'Cabang olahraga', icon: List },
       { to: '/admin/transaksi', label: 'Laporan transaksi', icon: ChartNoAxesCombined, mobile: 'Transaksi' },
+      { to: '/admin/model-ai', label: 'Model AI matchmaking', icon: Sparkles },
     ],
     mobileOrder: ['/admin', '/admin/verifikasi', '/admin/paket', '/admin/transaksi'],
   },

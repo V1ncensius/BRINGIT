@@ -9,6 +9,7 @@ BRINGIT adalah aplikasi web untuk membantu tim amatir mencari lawan sparring di 
 - Paket Premium, pencarian penyedia, slot, booking, pembayaran, ulasan, dan pendapatan penyedia.
 - Verifikasi dokumen wasit/fotografer, moderasi konten, laporan, pengelolaan paket/komisi/cabang olahraga, dan permintaan privasi.
 - Midtrans Snap Sandbox untuk pembayaran Premium dan booking jasa.
+- **AI rekomendasi lawan sparring** (FR-28): model machine learning (Logistic Regression) memberi skor kecocokan dan alasan untuk setiap kandidat lawan. Lihat [ml/README.md](ml/README.md).
 
 ## Teknologi
 
@@ -76,6 +77,7 @@ Untuk menguji masa berlaku transaksi yang lebih singkat, backend menerima `MIDTR
 
 - [README backend: konfigurasi, migration, notifikasi, refund, dan scheduler](bringit-backend/README.md)
 - [README frontend: struktur UI dan kontrak API](bringit-frontend/README.md)
+- [README ML: dataset, training, dan model AI matchmaking](ml/README.md)
 - Dokumen SRS/SDD lengkap dikelola terpisah dan tidak disertakan dalam commit ini.
 
 Uji performa yang tercatat menggunakan dataset lokal 50 tim; itu bukan bukti kapasitas produksi atau uptime berkelanjutan. Naskah legal resmi dan kebijakan retensi organisasi tetap perlu ditetapkan.
