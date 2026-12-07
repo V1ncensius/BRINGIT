@@ -54,6 +54,9 @@ class ProviderController
     {
         [$user, $profile] = self::current();
         $body = Http::body();
+        foreach (['name', 'city', 'rate', 'license', 'experience_years', 'duration', 'package', 'delivery', 'portfolio', 'bio'] as $field) {
+            if (isset($body[$field]) && !is_scalar($body[$field])) Http::fail(422, 'Format data tidak valid.', [$field => 'Format tidak valid.']);
+        }
         $errors = [];
         $name = trim((string) ($body['name'] ?? ''));
         $city = trim((string) ($body['city'] ?? ''));
@@ -61,6 +64,11 @@ class ProviderController
         if ($name === '') $errors['name'] = 'Nama penyedia wajib diisi.';
         if ($city === '') $errors['city'] = 'Kota layanan wajib diisi.';
         if ($rate === false || $rate < 1) $errors['rate'] = 'Tarif harus berupa angka lebih dari 0.';
+        elseif ($rate > 100000000) $errors['rate'] = 'Tarif terlalu besar.';
+        // Batas panjang sesuai kolom database.
+        foreach (['name' => 100, 'city' => 50, 'license' => 150, 'duration' => 80, 'package' => 180, 'delivery' => 100, 'portfolio' => 255, 'bio' => 500] as $field => $max) {
+            if (mb_strlen(trim((string) ($body[$field] ?? ''))) > $max) $errors[$field] = "Maksimal {$max} karakter.";
+        }
 
         $sports = $body['specialization'] ?? [];
         if (!is_array($sports)) $sports = [];

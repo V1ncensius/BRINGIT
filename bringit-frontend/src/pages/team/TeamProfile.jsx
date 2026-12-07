@@ -36,6 +36,28 @@ const toForm = (t) => ({
 });
 
 /** UC-03 Membuat dan memperbarui profil tim (FR-02) */
+/** Kecilkan logo ke maks. 256 px sebelum diunggah (backend menolak > 300 KB / > 1024 px). */
+function shrinkLogo(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 256 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(16, Math.round(img.width * scale));
+      canvas.height = Math.max(16, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/webp', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('invalid image'));
+    };
+    img.src = url;
+  });
+}
+
 export default function TeamProfile() {
   const { refresh, logout } = useAuth();
   const navigate = useNavigate();
@@ -89,18 +111,20 @@ export default function TeamProfile() {
     setAdding(false);
   };
 
-  const onLogo = (e) => {
+  const onLogo = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     if (!/image\/(png|jpe?g|webp)/.test(file.type)) return toast('Format logo harus PNG, JPG, atau WEBP.', 'error');
-    if (file.size > 2 * 1024 * 1024) return toast('Ukuran logo maksimal 2 MB.', 'error');
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const ok = await run('logo', () => teamService.uploadLogo(reader.result), { success: 'Logo tim diperbarui.' });
-      if (ok) team.reload();
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) return toast('Ukuran berkas logo maksimal 5 MB.', 'error');
+    let dataUrl;
+    try {
+      dataUrl = await shrinkLogo(file);
+    } catch {
+      return toast('Berkas logo tidak dapat dibaca sebagai gambar.', 'error');
+    }
+    const ok = await run('logo', () => teamService.uploadLogo(dataUrl), { success: 'Logo tim diperbarui.' });
+    if (ok) team.reload();
   };
 
   const saveAccount = async () => {
@@ -194,7 +218,7 @@ export default function TeamProfile() {
                 <Input label="Jumlah pemain" inputMode="numeric" value={form.players} onChange={set('players')} error={errors.players} placeholder="12" />
                 <Input label="Lapangan pilihan" wrapClass="sm:col-span-2" value={form.venue} onChange={set('venue')} placeholder="GOR C-Tra Arena, Bandung" />
                 <Input label="Jadwal latihan / sparring" wrapClass="sm:col-span-2" value={form.schedule} onChange={set('schedule')} placeholder="Sabtu & Minggu · 18.00–21.00 WIB" />
-                <Textarea label="Tentang tim" wrapClass="sm:col-span-2" rows={1} value={form.about} onChange={set('about')} />
+                <Textarea label="Tentang tim" wrapClass="sm:col-span-2" rows={1} maxLength={1000} value={form.about} onChange={set('about')} />
               </div>
 
               <p className="label mt-6">Cabang olahraga aktif</p>
@@ -231,7 +255,7 @@ export default function TeamProfile() {
             <>
               <h2 className="card-title mb-6">Identitas &amp; daftar pemain</h2>
               <Input label="Nama tim" value={form.team_name} onChange={set('team_name')} error={errors.team_name} />
-              <Textarea label="Tentang tim" wrapClass="mt-5" rows={3} value={form.about} onChange={set('about')} />
+              <Textarea label="Tentang tim" wrapClass="mt-5" rows={3} maxLength={1000} value={form.about} onChange={set('about')} />
               <p className="label mt-6">Daftar pemain</p>
               <div className="space-y-3">
                 {form.roster.map((r, i) => (

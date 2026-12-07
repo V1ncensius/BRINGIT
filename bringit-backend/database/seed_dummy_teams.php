@@ -130,7 +130,7 @@ foreach ($cities as $city) foreach (array_keys($levels) as $level) foreach ($spo
 // Akun dummy dipakai untuk demo seperti akun biasa: sandi bersama juga diterapkan ke akun yang sudah ada.
 if ($loginEnabled) {
     Database::run("UPDATE users SET password=?, status='verified', email_verified=1 WHERE email LIKE '%@dummy.bringit.test'", [$hash]);
-    Database::run("DELETE a FROM auth_login_attempts a JOIN users u ON a.email_hash=SHA2(u.email,256) WHERE u.email LIKE '%@dummy.bringit.test'");
+    Database::run("DELETE a FROM auth_login_attempts a JOIN users u ON a.email_ref=SHA2(u.email,256) WHERE u.email LIKE '%@dummy.bringit.test'");
     $rows = Database::all("SELECT u.email,t.team_name,t.city,t.level,GROUP_CONCAT(s.name ORDER BY s.id SEPARATOR ', ') sports
         FROM users u JOIN teams t ON t.user_id=u.id JOIN team_sports ts ON ts.team_id=t.id JOIN sport_categories s ON s.id=ts.sport_category_id
         WHERE u.email LIKE '%@dummy.bringit.test' GROUP BY u.id ORDER BY t.city,FIELD(t.level,'Pemula','Menengah','Mahir'),u.email");

@@ -15,6 +15,7 @@ DROP TABLE IF EXISTS privacy_requests;
 DROP TABLE IF EXISTS provider_documents;
 DROP TABLE IF EXISTS auth_token_requests;
 DROP TABLE IF EXISTS auth_login_attempts;
+DROP TABLE IF EXISTS rate_limits;
 DROP TABLE IF EXISTS auth_tokens;
 DROP TABLE IF EXISTS match_reminders;
 DROP TABLE IF EXISTS service_reviews;

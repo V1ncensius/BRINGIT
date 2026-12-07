@@ -111,7 +111,7 @@ class P
             'id' => (int) $t['id'],
             'team_name' => $t['team_name'],
             'initials' => self::initials($t['team_name']),
-            'logo' => $t['logo'],
+            'logo' => self::logoUrl($t['id'], $t['logo']),
             'city' => $t['city'],
             'area' => $t['area'],
             'level' => $t['level'],
@@ -130,6 +130,13 @@ class P
             'availability' => $t['schedule'],
             'venue' => $t['venue'],
         ];
+    }
+
+    /** URL logo (bukan isi base64) agar respons daftar tim tetap kecil; ?v= berubah saat logo diganti. */
+    public static function logoUrl($teamId, $logo)
+    {
+        if (!$logo) return null;
+        return '/api/teams/' . (int) $teamId . '/logo?v=' . substr(md5((string) $logo), 0, 10);
     }
 
     public static function getResult($matchId)

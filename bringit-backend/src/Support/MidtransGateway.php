@@ -86,6 +86,16 @@ class MidtransGateway
         return self::request('POST', '/snap/v1/transactions', $payload);
     }
 
+    /** signature_key = SHA512(order_id + status_code + gross_amount + ServerKey) sesuai dokumentasi Midtrans. */
+    public static function validSignature(array $body)
+    {
+        try { [, $key] = self::config(); } catch (Throwable $error) { return false; }
+        $signature = (string) ($body['signature_key'] ?? '');
+        if ($signature === '') return false;
+        $expected = hash('sha512', (string) ($body['order_id'] ?? '') . (string) ($body['status_code'] ?? '') . (string) ($body['gross_amount'] ?? '') . $key);
+        return hash_equals($expected, strtolower($signature));
+    }
+
     public static function status($orderId)
     {
         $response = self::request('GET', '/v2/' . rawurlencode((string) $orderId) . '/status');

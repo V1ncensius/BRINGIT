@@ -1,4 +1,5 @@
 import { cx, initials as toInitials } from '../../lib/format';
+import { assetUrl } from '../../services/apiClient';
 
 const SIZES = {
   sm: 'h-9 w-9 text-[13px]',
@@ -19,7 +20,7 @@ export default function Avatar({ name, initials, src, size = 'md', tone = 'neutr
       )}
       aria-hidden={!src}
     >
-      {src ? <img src={src} alt={`Logo ${name || ''}`} className="h-full w-full object-cover" /> : text}
+      {src ? <img src={assetUrl(src)} alt={`Logo ${name || ''}`} className="h-full w-full object-cover" /> : text}
     </div>
   );
 }

@@ -231,7 +231,7 @@ class AdminController
                 if ($providerForLedger) Database::run('UPDATE payments p JOIN service_bookings b ON b.code=p.booking_code SET p.user_label=? WHERE b.provider_id=?', ['Akun dihapus #' . $userId,(int) $providerForLedger['id']]);
             }
             Database::run('DELETE FROM notifications WHERE user_id=?', [$userId]);
-            Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [hash('sha256', strtolower($account['email']))]);
+            Database::run('DELETE FROM auth_login_attempts WHERE email_ref=?', [hash('sha256', strtolower($account['email']))]);
             Database::run('DELETE FROM auth_tokens WHERE user_id=?', [$userId]);
             Database::run('DELETE FROM auth_token_requests WHERE user_id=?', [$userId]);
             $deletedEmail = 'deleted+' . $userId . '@privacy.invalid';

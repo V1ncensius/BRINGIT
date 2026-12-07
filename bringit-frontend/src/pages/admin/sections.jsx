@@ -502,7 +502,12 @@ export function SportsPanel() {
 /* ---------------- Laporan transaksi (FR-24) ---------------- */
 export function downloadCSV(rows, filename = 'laporan-transaksi-bringit.csv') {
   const head = ['ID transaksi', 'Pengguna', 'Jenis', 'Metode', 'Total', 'Status', 'Tanggal'];
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  // Cegah CSV/formula injection: sel yang diawali = + - @ tab/CR diberi awalan ' agar tidak dijalankan Excel.
+  const esc = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const body = rows.map((r) => [r.code, r.user_label, r.type_label, r.method, r.amount, r.status_label, r.created_at].map(esc).join(','));
   const blob = new Blob([`﻿${[head.map(esc).join(','), ...body].join('\n')}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

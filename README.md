@@ -166,6 +166,7 @@ Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus mer
    VITE_USE_MOCK=false
    VITE_SCOPE=full
    ```
+   `vercel.json` memasang Content-Security-Policy yang hanya mengizinkan API di `https://*.up.railway.app`. Bila backend memakai domain kustom, tambahkan domain itu ke `connect-src` dan `img-src`.
 4. **Deploy**. Catat URL produksinya (`https://<nama-proyek>.vercel.app`), lalu perbarui `CORS_ORIGIN` dan `FRONTEND_URL` di backend **dan** cron Railway bila berbeda.
 
 Variabel `VITE_*` dibaca saat build: setiap kali mengubahnya, lakukan **Redeploy** di Vercel.

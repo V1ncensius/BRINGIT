@@ -2,6 +2,9 @@
 // Registrasi, verifikasi email, autentikasi, dan pemulihan akun (UC-01/02).
 class AuthController
 {
+    /** Hash bcrypt acak untuk menyamakan waktu respons login saat email tidak terdaftar. */
+    const DUMMY_HASH = '$2y$10$047SZJeRNpWUGouBkBkqK.vdkrXB3OJGfwN/kd7TUuIicn6zrslVW';
+
     /** Nomor HP/WhatsApp Indonesia: 9-16 karakter angka, spasi, tanda hubung, atau awalan +. */
     public static function validPhone($value)
     {
@@ -39,15 +42,21 @@ class AuthController
         return Database::one('SELECT * FROM auth_tokens WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW()', [hash('sha256', strtolower($token))]);
     }
 
-    private static function loginFailure($emailHash)
+    /** Hash untuk penguncian login per kombinasi email + IP (penyerang dari IP lain tidak bisa mengunci pemilik akun). */
+    private static function attemptKey($email)
+    {
+        return hash('sha256', $email . '|' . RateLimit::clientIp());
+    }
+
+    private static function loginFailure($emailHash, $emailRef)
     {
         Database::run(
-            "INSERT INTO auth_login_attempts (email_hash,failed_attempts,window_started_at) VALUES (?,1,NOW())
+            "INSERT INTO auth_login_attempts (email_hash,email_ref,failed_attempts,window_started_at) VALUES (?,?,1,NOW())
              ON DUPLICATE KEY UPDATE
                 failed_attempts=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),1,LEAST(failed_attempts+1,5)),
                 locked_until=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),NULL,locked_until),
                 window_started_at=IF(window_started_at < DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at)",
-            [$emailHash]
+            [$emailHash, $emailRef]
         );
         Database::run('UPDATE auth_login_attempts SET locked_until=DATE_ADD(NOW(),INTERVAL 15 MINUTE) WHERE email_hash=? AND failed_attempts>=5 AND (locked_until IS NULL OR locked_until<NOW())', [$emailHash]);
         if (random_int(1, 50) === 1) Database::run('DELETE FROM auth_login_attempts WHERE updated_at < DATE_SUB(NOW(),INTERVAL 30 DAY)');
@@ -55,6 +64,8 @@ class AuthController
 
     public static function register()
     {
+        // Cegah pembuatan akun massal dari satu alamat IP.
+        RateLimit::hit('register_ip', RateLimit::clientIp(), 5, 3600, 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
         $errors = [];
         $role = is_string($body['role'] ?? null) ? $body['role'] : '';
@@ -134,13 +145,22 @@ class AuthController
         $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
         $password = is_string($body['password'] ?? null) ? $body['password'] : '';
         if ($email === '' || $password === '') Http::fail(422, 'Email dan kata sandi wajib diisi.');
-        $emailHash = hash('sha256', $email);
+        $ip = RateLimit::clientIp();
+        $emailRef = hash('sha256', $email);
+        $emailHash = self::attemptKey($email);
+        // Batas per IP mencegah tebak kata sandi ke banyak akun; batas global per email mencegah serangan terdistribusi.
+        RateLimit::guard('login_fail_ip', $ip, 30, 900, 'Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam 15 menit.');
+        RateLimit::guard('login_fail_email', $emailRef, 100, 3600, 'Terlalu banyak percobaan masuk ke akun ini. Coba lagi nanti atau atur ulang kata sandi.');
         $lock = Database::one('SELECT locked_until FROM auth_login_attempts WHERE email_hash=? AND locked_until>NOW()', [$emailHash]);
         // UC-02: akun dikunci sementara dan pengguna diarahkan mengatur ulang kata sandi.
         if ($lock) Http::fail(429, 'Terlalu banyak percobaan masuk. Akun dikunci sementara selama 15 menit. Atur ulang kata sandi melalui "Lupa kata sandi" untuk membuka akses.', ['code' => 'LOGIN_LOCKED']);
         $user = Database::one('SELECT * FROM users WHERE email=?', [$email]);
-        if (!$user || !password_verify($password, $user['password'])) {
-            self::loginFailure($emailHash);
+        // Tetap jalankan password_verify walau email tidak ada agar waktu respons tidak membocorkan email terdaftar.
+        $valid = password_verify($password, $user ? $user['password'] : self::DUMMY_HASH);
+        if (!$user || !$valid) {
+            self::loginFailure($emailHash, $emailRef);
+            RateLimit::record('login_fail_ip', $ip, 900);
+            RateLimit::record('login_fail_email', $emailRef, 3600);
             Http::fail(401, 'Email atau kata sandi salah.');
         }
         Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [$emailHash]);
@@ -169,6 +189,7 @@ class AuthController
 
     public static function resendVerification()
     {
+        RateLimit::hit('email_ip', RateLimit::clientIp(), 10, 3600, 'Terlalu banyak permintaan email dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
         $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::fail(422, 'Masukkan email yang valid.');
@@ -183,6 +204,7 @@ class AuthController
 
     public static function forgotPassword()
     {
+        RateLimit::hit('email_ip', RateLimit::clientIp(), 10, 3600, 'Terlalu banyak permintaan email dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
         $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::fail(422, 'Masukkan email yang valid.');
@@ -210,7 +232,7 @@ class AuthController
             if (!$locked || $locked['used_at'] || strtotime($locked['expires_at']) <= time()) Http::fail(422, 'Tautan atur ulang tidak valid atau sudah kedaluwarsa.');
             Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($password,PASSWORD_DEFAULT),$record['user_id']]);
             $account = Database::one('SELECT email FROM users WHERE id=?', [$record['user_id']]);
-            if ($account) Database::run('DELETE FROM auth_login_attempts WHERE email_hash=?', [hash('sha256', strtolower($account['email']))]);
+            if ($account) Database::run('DELETE FROM auth_login_attempts WHERE email_ref=?', [hash('sha256', strtolower($account['email']))]);
             Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$record['user_id']]);
             $pdo->commit();
         } catch (Throwable $error) {

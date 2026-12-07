@@ -68,6 +68,9 @@ class MatchmakingController
         $mine = Auth::team();
         // FR-21: tim yang belum diverifikasi admin belum dapat mengirim undangan sparring.
         if (!(int) $mine['verified']) Http::fail(403, 'Tim Anda masih menunggu verifikasi admin. Lengkapi profil tim sambil menunggu.', ['code' => 'TEAM_UNVERIFIED']);
+        // Anti-spam: maksimal 20 undangan sparring per tim per 24 jam.
+        $sentToday = Database::one('SELECT COUNT(*) c FROM opponent_requests WHERE from_team_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)', [$mine['id']]);
+        if ((int) $sentToday['c'] >= 20) RateLimit::tooMany(3600, 'Batas 20 undangan sparring per hari tercapai. Coba lagi besok.');
         $b = Http::body();
         $target = Database::one('SELECT * FROM teams WHERE id = ?', [(int) ($b['to_team_id'] ?? 0)]);
         if (!$target) Http::fail(404, 'Tim lawan tidak ditemukan.');

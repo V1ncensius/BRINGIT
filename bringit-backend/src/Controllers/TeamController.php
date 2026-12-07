@@ -30,7 +30,7 @@ class TeamController
         return [
             'id' => (int) $t['id'],
             'team_name' => $t['team_name'],
-            'logo' => $t['logo'],
+            'logo' => P::logoUrl($t['id'], $t['logo']),
             'city' => $t['city'],
             'area' => $t['area'],
             'level' => $t['level'],
@@ -61,11 +61,20 @@ class TeamController
         Auth::require();
         $mine = Auth::team();
         $b = Http::body();
+        foreach (['team_name', 'city', 'level', 'venue', 'schedule', 'about', 'players', 'primary_sport'] as $field) {
+            if (isset($b[$field]) && !is_scalar($b[$field])) Http::fail(422, 'Format data tidak valid.', [$field => 'Format tidak valid.']);
+        }
         $errors = [];
         if (trim($b['team_name'] ?? '') === '') $errors['team_name'] = 'Nama tim wajib diisi.';
         if (empty($b['city'])) $errors['city'] = 'Kota wajib dipilih.';
         if (empty($b['sports']) || !is_array($b['sports'])) $errors['sports'] = 'Pilih minimal satu cabang olahraga.';
-        if ($errors) Http::fail(422, 'Data wajib belum lengkap.', $errors);
+        // Batas panjang sesuai kolom database (mencegah payload raksasa / error 500 pada MySQL strict).
+        foreach (['team_name' => 100, 'city' => 50, 'venue' => 150, 'schedule' => 150, 'about' => 1000] as $field => $max) {
+            if (mb_strlen(trim((string) ($b[$field] ?? ''))) > $max) $errors[$field] = "Maksimal {$max} karakter.";
+        }
+        if (isset($b['players']) && ((int) $b['players'] < 0 || (int) $b['players'] > 100)) $errors['players'] = 'Jumlah pemain 0–100.';
+        if (is_array($b['roster'] ?? null) && count($b['roster']) > 60) $errors['roster'] = 'Maksimal 60 pemain.';
+        if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
 
         $sports = [];
         $current = P::teamSports($mine['id']);
@@ -124,12 +133,42 @@ class TeamController
         Auth::require();
         $mine = Auth::team();
         $b = Http::body();
-        if (!preg_match('#^data:image/(png|jpe?g|webp);base64,#i', $b['logo'] ?? '')) {
+        $logo = is_string($b['logo'] ?? null) ? $b['logo'] : '';
+        if (!preg_match('#^data:image/(png|jpe?g|webp);base64,([A-Za-z0-9+/=]+)$#i', $logo, $m)) {
             Http::fail(422, 'Format logo harus PNG, JPG, atau WEBP.');
         }
-        if (strlen($b['logo']) > 2800000) Http::fail(422, 'Ukuran logo maksimal 2 MB.');
-        Database::run('UPDATE teams SET logo = ? WHERE id = ?', [$b['logo'], $mine['id']]);
-        return ['logo' => $b['logo']];
+        // Logo dikecilkan di browser (maks. 256 px); batas 300 KB mencegah respons API membengkak.
+        if (strlen($m[2]) > 400000) Http::fail(422, 'Ukuran logo maksimal 300 KB setelah dikompres.');
+        $bin = base64_decode($m[2], true);
+        // Pastikan isinya benar-benar gambar dengan tipe yang sama seperti yang diklaim.
+        $info = $bin !== false ? @getimagesizefromstring($bin) : false;
+        $allowed = ['image/png', 'image/jpeg', 'image/webp'];
+        $claimed = strtolower($m[1]) === 'jpg' ? 'image/jpeg' : 'image/' . strtolower($m[1]);
+        if (!$info || !in_array($info['mime'], $allowed, true) || $info['mime'] !== $claimed || $info[0] < 16 || $info[1] < 16 || $info[0] > 1024 || $info[1] > 1024) {
+            Http::fail(422, 'Berkas logo bukan gambar PNG/JPG/WEBP yang valid (16–1024 piksel).');
+        }
+        $clean = 'data:' . $info['mime'] . ';base64,' . base64_encode($bin);
+        Database::run('UPDATE teams SET logo = ? WHERE id = ?', [$clean, $mine['id']]);
+        return ['logo' => P::logoUrl($mine['id'], $clean)];
+    }
+
+    /** Logo tim sebagai berkas gambar (publik, dapat di-cache) agar daftar tim cukup memuat URL-nya. */
+    public static function logoFile($params)
+    {
+        $t = Database::one('SELECT logo FROM teams WHERE id = ? AND moderation_hidden = 0', [(int) $params['id']]);
+        if (!$t || !preg_match('#^data:(image/(?:png|jpeg|webp));base64,(.+)$#s', (string) $t['logo'], $m)) {
+            http_response_code(404);
+            exit;
+        }
+        $bin = base64_decode($m[2]);
+        header_remove('Cache-Control');
+        header('Content-Type: ' . $m[1]);
+        header('Content-Length: ' . strlen($bin));
+        header('Cache-Control: public, max-age=86400');
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        header('Cross-Origin-Resource-Policy: cross-origin');
+        echo $bin;
+        exit;
     }
 
     public static function updateAccount()

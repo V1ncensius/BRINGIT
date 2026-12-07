@@ -311,6 +311,8 @@ class CommerceController
         $body = Http::body();
         $orderId = trim((string) ($body['order_id'] ?? ''));
         if ($orderId === '') Http::fail(422, 'Order ID notifikasi wajib diisi.');
+        // Verifikasi signature_key Midtrans sebelum memanggil API status (menolak notifikasi palsu lebih awal).
+        if (!MidtransGateway::validSignature($body)) Http::fail(403, 'Signature notifikasi Midtrans tidak valid.');
         $payment = Database::one("SELECT * FROM payments WHERE gateway='midtrans' AND gateway_order_id=?", [$orderId]);
         if (!$payment) Http::fail(404, 'Transaksi Midtrans tidak dikenal.');
         try {

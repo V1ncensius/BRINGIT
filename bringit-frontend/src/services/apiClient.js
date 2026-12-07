@@ -14,6 +14,9 @@ export const USE_MOCK = String(ENV.VITE_USE_MOCK ?? 'false') === 'true';
 
 const TOKEN_KEY = 'bringit.token';
 
+/** URL berkas dari backend (mis. logo tim "/api/teams/5/logo?v=..") -> absolut terhadap VITE_API_BASE_URL. */
+export const assetUrl = (src) => (typeof src === 'string' && src.startsWith('/api/') ? `${BASE_URL}${src.slice(4)}` : src);
+
 export const tokenStore = {
   get: () => {
     try {

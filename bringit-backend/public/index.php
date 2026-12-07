@@ -20,6 +20,13 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Cache-Control: no-store');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('Cross-Origin-Opener-Policy: same-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+if ((($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+header_remove('X-Powered-By');
 
 foreach (glob(__DIR__ . '/../src/Core/*.php') as $f) require_once $f;
 foreach (glob(__DIR__ . '/../src/Support/*.php') as $f) require_once $f;
@@ -104,6 +111,7 @@ $router->on('GET', '/api/sports', function () { return MiscController::sports();
 $router->on('GET', '/api/teams/me', function () { return TeamController::me(); });
 $router->on('PUT', '/api/teams/me', function () { return TeamController::update(); });
 $router->on('POST', '/api/teams/me/logo', function () { return TeamController::logo(); });
+$router->on('GET', '/api/teams/:id/logo', function ($p) { return TeamController::logoFile($p); });
 $router->on('PUT', '/api/users/me', function () { return TeamController::updateAccount(); });
 $router->on('GET', '/api/teams/me/stats', function () { return TeamController::stats(); });
 $router->on('GET', '/api/teams/me/activities', function () { return TeamController::activities(); });

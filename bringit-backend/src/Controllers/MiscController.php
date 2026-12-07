@@ -60,6 +60,8 @@ class MiscController
             $fileName = substr(preg_replace('/[^A-Za-z0-9._ -]/', '_', $fileName) ?: 'bukti', 0, 180);
             $fileSize = strlen($fileData);
         }
+        // Anti-spam: maksimal 10 laporan per tim per 24 jam.
+        RateLimit::hit('report_team', $team['id'], 10, 86400, 'Batas 10 laporan per hari tercapai. Coba lagi besok.');
         $code = 'MD-' . strtoupper(bin2hex(random_bytes(4)));
         $priority = ($b['priority'] ?? '') === 'high' ? 'high' : 'normal';
         $pdo = Database::pdo();
