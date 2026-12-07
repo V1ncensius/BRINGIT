@@ -36,7 +36,8 @@ export default function Register() {
     if (!form.name.trim()) e.name = 'Nama lengkap wajib diisi.';
     if (role === 'team' && !form.team_name.trim()) e.team_name = 'Nama tim wajib diisi.';
     if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Format email tidak valid.';
-    if (form.phone && !/^[0-9+\s-]{9,16}$/.test(form.phone)) e.phone = 'Nomor HP tidak valid.';
+    if (role === 'team' && !form.phone.trim()) e.phone = 'Nomor HP/WhatsApp wajib diisi.';
+    else if (form.phone && !/^\+?[0-9][0-9\s-]{7,15}$/.test(form.phone.trim())) e.phone = 'Nomor HP tidak valid.';
     if (!PASSWORD_RULE.test(form.password)) e.password = 'Minimal 8 karakter, termasuk huruf dan angka.';
     if (form.confirm !== form.password) e.confirm = 'Konfirmasi kata sandi tidak sama.';
     if (!form.agree) e.agree = 'Anda perlu menyetujui ketentuan layanan.';
@@ -120,7 +121,7 @@ export default function Register() {
             </Select>
           )}
           <Input label="Email" type="email" autoComplete="email" placeholder="kapten@timkamu.id" value={form.email} onChange={set('email')} error={errors.email} wrapClass="sm:col-span-2" />
-          <Input label="Nomor HP / WhatsApp" type="tel" autoComplete="tel" placeholder="0812 3456 7890" value={form.phone} onChange={set('phone')} error={errors.phone} wrapClass="sm:col-span-2" />
+          <Input label="Nomor HP / WhatsApp" type="tel" autoComplete="tel" placeholder="0812 3456 7890" value={form.phone} onChange={set('phone')} error={errors.phone} hint={role === 'team' ? 'Dibagikan ke tim lawan hanya setelah undangan sparring diterima.' : undefined} wrapClass="sm:col-span-2" />
           <Input label="Kata sandi" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
           <Input label="Konfirmasi kata sandi" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
         </div>

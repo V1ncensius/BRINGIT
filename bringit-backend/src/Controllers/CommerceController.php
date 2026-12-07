@@ -227,6 +227,42 @@ class CommerceController
         return Database::one('SELECT * FROM payments WHERE id=?', [$payment['id']]);
     }
 
+    /**
+     * UC-07/09/10 exception "gateway tidak merespons": cek ulang transaksi Midtrans yang masih pending
+     * secara berkala (dipanggil cron), agar status tetap benar walau webhook gagal dan pengguna menutup
+     * halaman. Transaksi yang tidak pernah dibuka di Snap selama 24 jam dianggap gagal dan slot dilepas.
+     */
+    public static function reconcilePendingPayments($limit = 100, $dryRun = false)
+    {
+        $rows = Database::all("SELECT * FROM payments WHERE status='pending' AND gateway='midtrans' AND gateway_order_id IS NOT NULL
+            AND created_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY id LIMIT " . (int) $limit);
+        $counts = ['checked' => count($rows), 'updated' => 0, 'abandoned' => 0];
+        if ($dryRun) return $counts;
+        foreach ($rows as $payment) {
+            try {
+                $remote = MidtransGateway::status($payment['gateway_order_id']);
+                if ((int) ($remote['_http_status'] ?? 0) === 404) {
+                    if (strtotime($payment['created_at']) < strtotime('-24 hours')) {
+                        self::failPendingPayment($payment['id'], 'not_started_expired');
+                        $counts['abandoned']++;
+                    }
+                    continue;
+                }
+                // applyMidtransStatus menghentikan request lewat Http::fail bila data tidak cocok; di CLI itu
+                // akan menghentikan seluruh cron, jadi validasi dulu di sini.
+                $orderOk = !empty($remote['order_id']) && hash_equals((string) $payment['gateway_order_id'], (string) $remote['order_id']);
+                $amountOk = isset($remote['gross_amount']) && number_format((float) $remote['gross_amount'], 2, '.', '') === number_format((float) $payment['amount'], 2, '.', '');
+                if (!$orderOk || !$amountOk) { fwrite(STDERR, "Pembayaran {$payment['code']}: data Midtrans tidak cocok, dilewati.\n"); continue; }
+                $after = self::applyMidtransStatus($payment, $remote);
+                if ($after && $after['status'] !== 'pending') $counts['updated']++;
+            } catch (Throwable $error) {
+                fwrite(STDERR, "Pembayaran {$payment['code']} belum dapat dicek: {$error->getMessage()}
+");
+            }
+        }
+        return $counts;
+    }
+
     public static function refreshMidtransPayment($params)
     {
         $u = Auth::require(false);
@@ -398,6 +434,41 @@ class CommerceController
         }
         Database::run('UPDATE payments SET status=?,gateway_status=? WHERE id=?', [$status, $gatewayStatus, $payment['id']]);
         return ['status' => $status, 'gateway_status' => $gatewayStatus];
+    }
+
+    /**
+     * UC-05 + UC-09/10: pertandingan dibatalkan atau jadwalnya berubah, jadi pesanan wasit/fotografer
+     * yang masih berjalan dibatalkan, slot dilepas, dan dana dikembalikan lewat Midtrans.
+     * Melempar exception bila gateway belum mengonfirmasi agar pemanggil tidak mengubah pertandingan.
+     */
+    public static function cancelMatchBookings($matchId, $reason)
+    {
+        $ids = array_column(Database::all("SELECT id FROM service_bookings WHERE match_id=? AND status IN ('awaiting_payment','pending','accepted')", [(int) $matchId]), 'id');
+        $count = 0;
+        foreach ($ids as $id) {
+            $db = Database::pdo();
+            $db->beginTransaction();
+            try {
+                $hint = Database::one('SELECT payment_id FROM service_bookings WHERE id=?', [(int) $id]);
+                $payment = $hint && $hint['payment_id'] ? Database::one('SELECT * FROM payments WHERE id=? FOR UPDATE', [$hint['payment_id']]) : null;
+                $b = Database::one('SELECT * FROM service_bookings WHERE id=? FOR UPDATE', [(int) $id]);
+                if (!$b || !in_array($b['status'], ['awaiting_payment', 'pending', 'accepted'], true)) { $db->commit(); continue; }
+                $reversal = self::reverseBookingPayment($payment, $reason);
+                Database::run("UPDATE service_bookings SET status='cancelled' WHERE id=?", [$b['id']]);
+                Database::run('UPDATE provider_slots SET booking_id=NULL WHERE booking_id=?', [$b['id']]);
+                $db->commit();
+            } catch (Throwable $error) {
+                if ($db->inTransaction()) $db->rollBack();
+                throw $error;
+            }
+            $count++;
+            if ($b['status'] !== 'awaiting_payment') {
+                Notifier::toTeam($b['team_id'], "Pesanan {$b['code']} dibatalkan: {$reason}. Status dana: {$reversal['status']}.", '/tim/jasa?tab=pesanan');
+                $provider = Database::one('SELECT user_id FROM provider_profiles WHERE id=?', [$b['provider_id']]);
+                if ($provider) Notifier::toUser($provider['user_id'], "Pesanan {$b['code']} dibatalkan: {$reason}.", '/penyedia/pesanan');
+            }
+        }
+        return $count;
     }
 
     public static function respondBooking($params)

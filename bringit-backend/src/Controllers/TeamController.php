@@ -68,38 +68,53 @@ class TeamController
         if ($errors) Http::fail(422, 'Data wajib belum lengkap.', $errors);
 
         $sports = [];
+        $current = P::teamSports($mine['id']);
         foreach ((array) $b['sports'] as $s) {
             $sid = P::sportId($s);
-            if ($sid && !in_array($sid, $sports, true)) $sports[] = $sid;
+            if (!$sid || in_array($sid, $sports, true)) continue;
+            // UC-09: cabang nonaktif tidak bisa dipilih baru; cabang lama yang sudah dipakai tetap tersimpan.
+            if (!in_array($sid, $current, true) && !P::sportActive($sid)) {
+                Http::fail(422, 'Cabang olahraga ' . P::sportName($sid) . ' sedang tidak tersedia.', ['sports' => 'Pilih cabang olahraga yang aktif.']);
+            }
+            $sports[] = $sid;
         }
         if (!$sports) Http::fail(422, 'Data wajib belum lengkap.', ['sports' => 'Pilih minimal satu cabang olahraga.']);
+        $roster = [];
+        foreach (is_array($b['roster'] ?? null) ? $b['roster'] : [] as $p) {
+            if (!is_array($p) || trim((string) ($p['name'] ?? '')) === '') continue;
+            $number = $p['number'] ?? null;
+            $roster[] = [mb_substr(trim((string) $p['name']), 0, 100), mb_substr((string) ($p['position'] ?? ''), 0, 50), $number === '' || $number === null ? null : (int) $number];
+        }
         $primary = P::sportId($b['primary_sport'] ?? null);
         if (!$primary || !in_array($primary, $sports, true)) $primary = $sports[0];
 
-        Database::run(
-            'UPDATE teams SET team_name=?, city=?, level=?, players=?, venue=?, schedule=?, about=?, primary_sport_id=? WHERE id=?',
-            [
-                trim($b['team_name']), $b['city'],
-                in_array($b['level'] ?? '', ['Pemula', 'Menengah', 'Mahir'], true) ? $b['level'] : $mine['level'],
-                max(0, (int) ($b['players'] ?? 0)),
-                (string) ($b['venue'] ?? ''), (string) ($b['schedule'] ?? ''),
-                (string) ($b['about'] ?? ''), $primary, $mine['id'],
-            ]
-        );
-        Database::run('DELETE FROM team_sports WHERE team_id = ?', [$mine['id']]);
-        foreach ($sports as $sid) {
-            Database::run('INSERT INTO team_sports (team_id, sport_category_id) VALUES (?,?)', [$mine['id'], $sid]);
-            P::elo($mine['id'], $sid);
-        }
-        Database::run('DELETE FROM team_players WHERE team_id = ?', [$mine['id']]);
-        if (is_array($b['roster'] ?? null)) {
-            foreach ($b['roster'] as $p) {
-                if (trim($p['name'] ?? '') === '') continue;
-                Database::run(
-                    'INSERT INTO team_players (team_id, name, position, number) VALUES (?,?,?,?)',
-                    [$mine['id'], trim($p['name']), (string) ($p['position'] ?? ''), $p['number'] === '' || $p['number'] === null ? null : (int) $p['number']]
-                );
+        // UC-03: simpan atomik agar data tetap seperti semula bila penyimpanan gagal di tengah jalan.
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            Database::run(
+                'UPDATE teams SET team_name=?, city=?, level=?, players=?, venue=?, schedule=?, about=?, primary_sport_id=? WHERE id=?',
+                [
+                    mb_substr(trim($b['team_name']), 0, 100), $b['city'],
+                    in_array($b['level'] ?? '', ['Pemula', 'Menengah', 'Mahir'], true) ? $b['level'] : $mine['level'],
+                    max(0, (int) ($b['players'] ?? 0)),
+                    (string) ($b['venue'] ?? ''), (string) ($b['schedule'] ?? ''),
+                    (string) ($b['about'] ?? ''), $primary, $mine['id'],
+                ]
+            );
+            Database::run('DELETE FROM team_sports WHERE team_id = ?', [$mine['id']]);
+            foreach ($sports as $sid) {
+                Database::run('INSERT INTO team_sports (team_id, sport_category_id) VALUES (?,?)', [$mine['id'], $sid]);
+                P::elo($mine['id'], $sid);
             }
+            Database::run('DELETE FROM team_players WHERE team_id = ?', [$mine['id']]);
+            foreach ($roster as $player) {
+                Database::run('INSERT INTO team_players (team_id, name, position, number) VALUES (?,?,?,?)', [$mine['id'], ...$player]);
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
         }
         return ['message' => 'Profil tim berhasil diperbarui.'];
     }
@@ -125,7 +140,10 @@ class TeamController
         if (!preg_match('/^\S+@\S+\.\S+$/', $b['email'] ?? '')) Http::fail(422, 'Format email tidak valid.', ['email' => 'Format email tidak valid.']);
         $dup = Database::one('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?', [trim($b['email']), $u['id']]);
         if ($dup) Http::fail(409, 'Email sudah dipakai akun lain.', ['email' => 'Email sudah dipakai akun lain.']);
-        Database::run('UPDATE users SET name=?, email=?, phone=? WHERE id=?', [trim($b['name']), trim($b['email']), (string) ($b['phone'] ?? ''), $u['id']]);
+        $phone = trim((string) ($b['phone'] ?? ''));
+        if ($u['role'] === 'team' && $phone === '') Http::fail(422, 'Nomor WhatsApp wajib diisi.', ['phone' => 'Nomor WhatsApp wajib diisi.']);
+        if ($phone !== '' && !AuthController::validPhone($phone)) Http::fail(422, 'Nomor HP tidak valid.', ['phone' => 'Nomor HP tidak valid.']);
+        Database::run('UPDATE users SET name=?, email=?, phone=? WHERE id=?', [trim($b['name']), trim($b['email']), $phone, $u['id']]);
         return P::publicUser(Database::one('SELECT * FROM users WHERE id = ?', [$u['id']]));
     }
 

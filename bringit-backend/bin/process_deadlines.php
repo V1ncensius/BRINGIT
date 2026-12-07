@@ -99,4 +99,7 @@ if (!$dryRun) {
     }
 }
 
+// UC-07/09/10: rekonsiliasi transaksi Midtrans yang masih pending (webhook gagal / halaman ditutup).
+$counts['payments'] = CommerceController::reconcilePendingPayments($limit, $dryRun);
+
 fwrite(STDOUT, ($dryRun ? '[DRY RUN] ' : '') . json_encode($counts, JSON_UNESCAPED_UNICODE) . "\n");

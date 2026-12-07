@@ -149,7 +149,8 @@ Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus mer
 **+ Create** → **GitHub Repo** → repo yang sama → **Settings**:
 
 - **Root Directory**: `bringit-backend`
-- **Custom Start Command**: `sh -c "php bin/process_deadlines.php; php bin/send_match_reminders.php; php bin/cleanup.php"`
+- **Custom Start Command**: `sh -c "php bin/process_deadlines.php; php bin/send_match_reminders.php; php bin/cleanup.php; php bin/backup.php"`
+- **Volume** (untuk backup NFR-08): pasang volume, misalnya di `/data`, lalu set `BACKUP_DIR=/data/backups` (opsional `BACKUP_KEEP=7`). Tanpa volume, berkas backup hilang saat container cron selesai.
 - **Cron Schedule**: `0 * * * *` (setiap jam)
 - **Variables**: salin semua variabel backend **kecuali** `RUN_MIGRATIONS_ON_START`.
 
@@ -183,5 +184,5 @@ Jangan jalankan skrip seed di database ini (berisi akun demo).
 
 - Sesuai SRS 3.3/3.4: backend PHP di web server Apache (container Linux di Railway), database MySQL, REST API JSON, HTTPS otomatis (Railway dan Vercel), SMTP, payment gateway Midtrans (NFR-13), token JWT (NFR-05).
 - Berbeda dengan SDD 3.2: frontend dilayani CDN Vercel dan tidak ada Nginx sebagai reverse proxy; servernya dikelola Railway, bukan Ubuntu Server sendiri. Catat sebagai *as-built* di SDD.
-- NFR-08 (backup harian) dan NFR-07 (uptime 99%) bergantung pada paket Railway. Aktifkan backup volume MySQL di Railway bila tersedia, atau ekspor berkala dengan `mysqldump` memakai kredensial dari tab Variables layanan MySQL.
+- NFR-08 (backup harian): `bin/backup.php` membuat dump SQL ter-gzip sekali sehari dari cron dan menyimpan `BACKUP_KEEP` berkas terbaru di `BACKUP_DIR` (pulihkan dengan `gunzip -c bringit-YYYY-MM-DD.sql.gz | mysql ...`). Pasang volume Railway pada layanan cron agar berkasnya persisten. NFR-07 (uptime 99%) tetap bergantung pada paket Railway.
 - Fitur dan harga Railway/Vercel dapat berubah; cek dokumentasi terbaru masing-masing platform.

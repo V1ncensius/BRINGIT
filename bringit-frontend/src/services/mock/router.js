@@ -353,6 +353,7 @@ on('POST', '/teams/me/logo', ({ user, body }) => {
 on('PUT', '/users/me', ({ user, body }) => {
   if (!body.name?.trim()) fail(422, 'Nama wajib diisi.', { name: 'Nama wajib diisi.' });
   if (!/^\S+@\S+\.\S+$/.test(body.email || '')) fail(422, 'Format email tidak valid.', { email: 'Format email tidak valid.' });
+  if (user.role === 'team' && !(body.phone || '').trim()) fail(422, 'Nomor WhatsApp wajib diisi.', { phone: 'Nomor WhatsApp wajib diisi.' });
   Object.assign(user, { name: body.name.trim(), email: body.email.trim(), phone: body.phone || '' });
   save();
   return publicUser(user);

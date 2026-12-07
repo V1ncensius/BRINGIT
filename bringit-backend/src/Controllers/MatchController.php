@@ -56,6 +56,12 @@ class MatchController
         if ((int) $m['proposal_by_team_id'] === (int) $mine['id']) {
             Http::fail(409, 'Menunggu persetujuan tim lawan atas usulan Anda.');
         }
+        // Wasit/fotografer dipesan untuk tanggal & jam lama; bila jadwal bergeser pesanan itu dibatalkan dan direfund.
+        $cancelledBookings = 0;
+        if ($m['proposal_date'] !== $m['match_date'] || substr((string) $m['proposal_time'], 0, 5) !== substr((string) $m['match_time'], 0, 5)) {
+            try { $cancelledBookings = CommerceController::cancelMatchBookings($m['id'], "jadwal pertandingan {$m['code']} berubah"); }
+            catch (Throwable $error) { Http::fail(502, 'Pembatalan/refund pesanan jasa belum dikonfirmasi Midtrans. Jadwal belum diubah, coba lagi.'); }
+        }
         Database::run(
             "UPDATE matches SET match_date=?, match_time=?, duration=?, location=?, status='scheduled',
              proposal_by_team_id=NULL, proposal_date=NULL, proposal_time=NULL,
@@ -65,7 +71,7 @@ class MatchController
         );
         $m = Database::one('SELECT * FROM matches WHERE id = ?', [$m['id']]);
         Notifier::toTeam($oppId, "{$mine['team_name']} mengonfirmasi jadwal {$m['match_date']} {$m['match_time']}.", '/tim/pertandingan');
-        return ['message' => 'Jadwal terkonfirmasi. Pengingat akan dikirim ke kedua tim.'];
+        return ['message' => 'Jadwal terkonfirmasi. Pengingat akan dikirim ke kedua tim.' . ($cancelledBookings ? " {$cancelledBookings} pesanan jasa untuk jadwal lama dibatalkan dan dananya dikembalikan." : '')];
     }
 
     /** Mengajukan jadwal alternatif (UC-05). */
@@ -109,9 +115,11 @@ class MatchController
         if (!in_array($m['status'], ['proposed', 'scheduled'], true)) {
             Http::fail(409, 'Pertandingan tidak bisa dibatalkan pada status ini.');
         }
+        try { $cancelledBookings = CommerceController::cancelMatchBookings($m['id'], "pertandingan {$m['code']} dibatalkan"); }
+        catch (Throwable $error) { Http::fail(502, 'Pembatalan/refund pesanan jasa belum dikonfirmasi Midtrans. Pertandingan belum dibatalkan, coba lagi.'); }
         Database::run("UPDATE matches SET status='cancelled' WHERE id=?", [$m['id']]);
         Notifier::toTeam($oppId, "{$mine['team_name']} membatalkan pertandingan {$m['code']}.", '/tim/pertandingan?tab=riwayat');
-        return ['message' => 'Pertandingan dibatalkan. Lawan telah diberi tahu.'];
+        return ['message' => 'Pertandingan dibatalkan. Lawan telah diberi tahu.' . ($cancelledBookings ? " {$cancelledBookings} pesanan jasa ikut dibatalkan dan dananya dikembalikan." : '')];
     }
 
     /** Melapor skor dari sisi tim yang login (FR-07). */

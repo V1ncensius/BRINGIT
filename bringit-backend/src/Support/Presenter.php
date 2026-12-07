@@ -8,6 +8,12 @@ class P
         return $row ? $row['name'] : '-';
     }
 
+    /** Cabang olahraga aktif di master data (UC-09 / FR-26). */
+    public static function sportActive($sportId)
+    {
+        return (bool) Database::one('SELECT id FROM sport_categories WHERE id = ? AND active = 1', [(int) $sportId]);
+    }
+
     public static function sportId($nameOrId)
     {
         if ($nameOrId === null || $nameOrId === '') return null;

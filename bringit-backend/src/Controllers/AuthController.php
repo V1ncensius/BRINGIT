@@ -2,6 +2,12 @@
 // Registrasi, verifikasi email, autentikasi, dan pemulihan akun (UC-01/02).
 class AuthController
 {
+    /** Nomor HP/WhatsApp Indonesia: 9-16 karakter angka, spasi, tanda hubung, atau awalan +. */
+    public static function validPhone($value)
+    {
+        return is_string($value) && preg_match('/^\+?[0-9][0-9\s-]{7,15}$/', trim($value)) && strlen(preg_replace('/\D+/', '', $value)) >= 9;
+    }
+
     private static function validPassword($value)
     {
         return is_string($value) && preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $value);
@@ -61,6 +67,10 @@ class AuthController
         if ($role === 'team' && ($teamName === '' || mb_strlen($teamName) > 100)) $errors['team_name'] = 'Nama tim wajib diisi (maksimal 100 karakter).';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) $errors['email'] = 'Format email tidak valid.';
         if (!self::validPassword($password)) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
+        // UC-01: nomor HP wajib untuk tim karena dipakai lawan untuk koordinasi via WhatsApp.
+        $phoneInput = is_string($body['phone'] ?? null) ? trim($body['phone']) : '';
+        if ($role === 'team' && $phoneInput === '') $errors['phone'] = 'Nomor HP/WhatsApp wajib diisi.';
+        elseif ($phoneInput !== '' && !self::validPhone($phoneInput)) $errors['phone'] = 'Nomor HP tidak valid.';
         if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
         if (Database::one('SELECT id FROM users WHERE email=?', [$email])) Http::fail(409, 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.', ['email' => 'Email sudah terdaftar.']);
 

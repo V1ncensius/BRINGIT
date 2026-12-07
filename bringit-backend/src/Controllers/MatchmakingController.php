@@ -9,6 +9,10 @@ class MatchmakingController
         if (!$mine) Http::fail(404, 'Profil tim belum dibuat.');
         $q = $_GET;
         $sid = P::sportId($q['sport'] ?? null) ?: (int) $mine['primary_sport_id'];
+        // UC-09: cabang yang dinonaktifkan admin disembunyikan dari pencarian baru.
+        if (!P::sportActive($sid)) {
+            return ['items' => [], 'my_elo' => P::elo($mine['id'], $sid), 'my_sports' => array_map([P::class, 'sportName'], P::teamSports($mine['id'])), 'sport_inactive' => true];
+        }
         $myElo = P::elo($mine['id'], $sid);
 
         $ids = array_column(Database::all('SELECT team_id FROM team_sports WHERE sport_category_id = ?', [$sid]), 'team_id');
@@ -64,6 +68,7 @@ class MatchmakingController
         if (!in_array($sid, P::teamSports($mine['id']), true) || !in_array($sid, P::teamSports($target['id']), true)) {
             Http::fail(422, 'Permintaan sparring hanya bisa dikirim ke tim dengan cabang olahraga yang sama.');
         }
+        if (!P::sportActive($sid)) Http::fail(422, 'Cabang olahraga ' . P::sportName($sid) . ' sedang tidak tersedia.');
         if (empty($b['date']) || empty($b['time'])) {
             Http::fail(422, 'Tanggal dan waktu wajib diisi.', ['date' => empty($b['date']) ? 'Pilih tanggal.' : null]);
         }
@@ -86,6 +91,11 @@ class MatchmakingController
             [$mine['id'], $target['id']]
         );
         if ($dup) Http::fail(409, "Anda sudah mengirim undangan ke {$target['team_name']}. Tunggu tanggapannya.");
+        $reverse = Database::one(
+            "SELECT id FROM opponent_requests WHERE from_team_id = ? AND to_team_id = ? AND status = 'pending'",
+            [$target['id'], $mine['id']]
+        );
+        if ($reverse) Http::fail(409, "{$target['team_name']} sudah mengirim undangan ke tim Anda. Tanggapi undangan itu di tab Undangan masuk.");
 
         Database::run(
             'INSERT INTO opponent_requests (from_team_id, to_team_id, sport_category_id, proposed_date, proposed_time, duration, location, note)
@@ -144,15 +154,35 @@ class MatchmakingController
             return ['message' => 'Undangan ditolak.'];
         }
         if ($action !== 'accept') Http::fail(422, 'Aksi tidak dikenal.');
-        Database::run("UPDATE opponent_requests SET status = 'accepted' WHERE id = ?", [$r['id']]);
-        Database::run(
-            "INSERT INTO matches (code, request_id, team_a_id, team_b_id, sport_category_id, level, match_date, match_time, duration, location, status)
-             VALUES ('TMP',?,?,?,?,?,?,?,?,?,'scheduled')",
-            [$r['id'], $mine['id'], $from['id'], $r['sport_category_id'], $mine['level'], $r['proposed_date'], $r['proposed_time'], $r['duration'], $r['location']]
-        );
-        $mid = Database::lastId();
-        $code = 'SP-' . (1000 + $mid);
-        Database::run('UPDATE matches SET code = ? WHERE id = ?', [$code, $mid]);
+        // Undangan yang jadwalnya sudah lewat tidak bisa diterima menjadi pertandingan terjadwal.
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $startsAt = DateTimeImmutable::createFromFormat('!Y-m-d H.i', $r['proposed_date'] . ' ' . str_replace(':', '.', substr((string) $r['proposed_time'], 0, 5)), $tz);
+        if ($startsAt && $startsAt < new DateTimeImmutable('now', $tz)) {
+            Database::run("UPDATE opponent_requests SET status = 'expired' WHERE id = ? AND status = 'pending'", [$r['id']]);
+            Notifier::toTeam($from['id'], "Undangan sparring ke {$mine['team_name']} kedaluwarsa karena jadwalnya sudah lewat.", '/tim/cari-lawan?tab=terkirim');
+            Http::fail(409, 'Jadwal undangan ini sudah lewat sehingga undangan kedaluwarsa. Kirim undangan baru dengan jadwal lain.');
+        }
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            // Hanya satu penerimaan yang berhasil walau tombol terima ditekan bersamaan.
+            if (Database::run("UPDATE opponent_requests SET status = 'accepted' WHERE id = ? AND status = 'pending'", [$r['id']])->rowCount() !== 1) {
+                $pdo->rollBack();
+                Http::fail(409, 'Permintaan ini sudah ditanggapi.');
+            }
+            Database::run(
+                "INSERT INTO matches (code, request_id, team_a_id, team_b_id, sport_category_id, level, match_date, match_time, duration, location, status)
+                 VALUES ('TMP',?,?,?,?,?,?,?,?,?,'scheduled')",
+                [$r['id'], $mine['id'], $from['id'], $r['sport_category_id'], $mine['level'], $r['proposed_date'], $r['proposed_time'], $r['duration'], $r['location']]
+            );
+            $mid = Database::lastId();
+            $code = 'SP-' . (1000 + $mid);
+            Database::run('UPDATE matches SET code = ? WHERE id = ?', [$code, $mid]);
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
         Notifier::toTeam($from['id'], "{$mine['team_name']} menerima undangan. Jadwal {$r['proposed_date']} {$r['proposed_time']} terkonfirmasi.", '/tim/pertandingan');
         return ['message' => 'Undangan diterima. Jadwal pertandingan tersimpan.', 'match_id' => $mid];
     }
