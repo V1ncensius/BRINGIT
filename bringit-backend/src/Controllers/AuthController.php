@@ -64,8 +64,9 @@ class AuthController
 
     public static function register()
     {
-        // Cegah pembuatan akun massal dari satu alamat IP.
-        RateLimit::hit('register_ip', RateLimit::clientIp(), 5, 3600, 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.');
+        // Cegah pembuatan akun massal dari satu alamat IP. Hanya akun yang berhasil dibuat yang dihitung,
+        // sehingga pengguna yang salah mengisi formulir tidak ikut terblokir.
+        RateLimit::guard('register_ip', RateLimit::clientIp(), 5, 3600, 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
         $errors = [];
         $role = is_string($body['role'] ?? null) ? $body['role'] : '';
@@ -109,6 +110,7 @@ class AuthController
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $error;
         }
+        RateLimit::record('register_ip', RateLimit::clientIp(), 3600);
         try {
             Emailer::sendVerification($email, $name, $token);
         } catch (Throwable $error) {

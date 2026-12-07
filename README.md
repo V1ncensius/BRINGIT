@@ -73,6 +73,15 @@ Frontend memulai checkout lewat backend, lalu mengarahkan browser ke hosted Snap
 
 Untuk menguji masa berlaku transaksi yang lebih singkat, backend menerima `MIDTRANS_EXPIRY_MINUTES` dari 5 sampai 10080 menit. Nilai default `0` mengikuti pengaturan Midtrans. Gunakan masa singkat hanya untuk pengujian Sandbox. QRIS Sandbox diuji melalui simulator Midtrans; jangan membayar QR Sandbox dengan aplikasi bank/dompet produksi.
 
+## Pengujian
+
+- White box backend: `TEST_DB=bringit_test php bringit-backend/tests/whitebox.php`
+- White box frontend (ELO + kesetaraan AI JS↔PHP): `cd bringit-frontend && PHP_BIN=php node tests/run-whitebox.mjs`
+- Black box API: `MYSQL_BIN=mysql python bringit-backend/tests/blackbox_api.py http://127.0.0.1:8099/api`
+- Black box UI (agent-browser): `bash bringit-frontend/tests/ui_blackbox.sh http://localhost:5173`
+
+Jalankan semuanya terhadap salinan database (`bringit_test`), bukan database produksi. Black box API akan membuat data uji.
+
 ## Dokumentasi
 
 - [README backend: konfigurasi, migration, notifikasi, refund, dan scheduler](bringit-backend/README.md)
