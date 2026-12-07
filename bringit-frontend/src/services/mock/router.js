@@ -112,6 +112,18 @@ function teamCard(t, sid) {
   };
 }
 
+// Sama dengan Presenter::opponentContact di backend: kontak hanya terbuka selama pertandingan aktif.
+function opponentContact(m, opp) {
+  if (!opp || !['proposed', 'scheduled', 'result_pending', 'disputed'].includes(m.status)) return null;
+  const u = userById(opp.user_id);
+  const phone = (u?.phone || '').trim();
+  if (!phone) return null;
+  let digits = phone.replace(/\D+/g, '');
+  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+  else if (digits.startsWith('8')) digits = `62${digits}`;
+  return { captain: u.name, phone, whatsapp: digits.length >= 9 ? digits : null };
+}
+
 function matchView(m, myTeamId) {
   const res = D().matchResults.find((r) => r.match_id === m.id) || null;
   const a = teamById(m.team_a_id);
@@ -132,6 +144,7 @@ function matchView(m, myTeamId) {
     opponent: opp ? { id: opp.id, name: opp.team_name, initials: initials(opp.team_name) } : null,
     i_am_a: iAmA,
     proposal_from_opponent: m.proposal ? m.proposal.by_team_id !== myTeamId : false,
+    opponent_contact: opponentContact(m, opp),
     result: res
       ? {
           status: res.status,

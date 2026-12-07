@@ -212,7 +212,29 @@ class P
             'opponent' => $opp ? ['id' => (int) $opp['id'], 'name' => $opp['team_name'], 'initials' => self::initials($opp['team_name'])] : null,
             'i_am_a' => $iAmA,
             'proposal_from_opponent' => $proposal ? ((int) $m['proposal_by_team_id'] !== $myTeamId) : false,
+            'opponent_contact' => self::opponentContact($m, $opp),
             'result' => $result,
+        ];
+    }
+
+    /**
+     * Kontak kapten lawan untuk koordinasi via WhatsApp. Pertandingan baru ada setelah undangan
+     * sparring diterima, dan kontak hanya dibuka selama pertandingan masih aktif (NFR-12):
+     * disembunyikan lagi setelah hasil final atau pertandingan dibatalkan.
+     */
+    private static function opponentContact($m, $opp)
+    {
+        if (!$opp || !in_array($m['status'], ['proposed', 'scheduled', 'result_pending', 'disputed'], true)) return null;
+        $u = Database::one("SELECT name, phone FROM users WHERE id = ? AND status <> 'deleted'", [$opp['user_id']]);
+        $phone = trim((string) ($u['phone'] ?? ''));
+        if (!$u || $phone === '') return null;
+        $digits = preg_replace('/\D+/', '', $phone);
+        if (str_starts_with($digits, '0')) $digits = '62' . substr($digits, 1);
+        elseif (str_starts_with($digits, '8')) $digits = '62' . $digits;
+        return [
+            'captain' => $u['name'],
+            'phone' => $phone,
+            'whatsapp' => strlen($digits) >= 9 ? $digits : null,
         ];
     }
 

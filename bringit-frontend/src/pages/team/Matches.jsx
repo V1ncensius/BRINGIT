@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Gavel, Info, Send } from 'lucide-react';
+import { CalendarDays, Gavel, Info, MessageCircle, Send } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Tabs from '../../components/ui/Tabs';
 import Avatar from '../../components/ui/Avatar';
@@ -38,6 +38,27 @@ function VsRow({ match, team }) {
         {match.team_a.name} vs {match.team_b.name}
       </p>
       <Avatar initials={match.opponent.initials} />
+    </div>
+  );
+}
+
+function OpponentContact({ match }) {
+  const c = match.opponent_contact;
+  if (!c) return null;
+  const text = encodeURIComponent(`Halo ${c.captain}, saya dari ${match.i_am_a ? match.team_a.name : match.team_b.name} (BRINGIT ${match.code}). Mau koordinasi soal sparring ${match.sport} kita.`);
+  return (
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-600 px-4 py-3">
+      <div className="text-[15px]">
+        <p className="text-muted">Kontak {match.opponent.name}</p>
+        <p className="text-zinc-100">
+          {c.captain} · {c.phone}
+        </p>
+      </div>
+      {c.whatsapp && (
+        <a href={`https://wa.me/${c.whatsapp}?text=${text}`} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+          <MessageCircle size={17} /> Hubungi via WhatsApp
+        </a>
+      )}
     </div>
   );
 }
@@ -106,6 +127,7 @@ function ScheduleCard({ match, team, onChange }) {
         <span className="badge-neutral">{match.sport}</span>
       </div>
       <VsRow match={match} team={team} />
+      <OpponentContact match={match} />
       {match.status === 'proposed' && (
         <div className="notice mt-5">
           <Info size={18} className="mt-0.5 shrink-0" />
@@ -206,6 +228,7 @@ function ResultCard({ match, team, onChange }) {
       <p className="mt-4 text-[15px] text-muted">
         {match.sport} · {match.location} · Pertandingan selesai
       </p>
+      <OpponentContact match={match} />
       <Link to={`/tim/laporkan?type=match&id=${match.id}`} state={{ targetTitle: `Pertandingan ${match.code}`, targetMeta: `${match.team_a.name} vs ${match.team_b.name} · ${match.sport} · ${dateShort(match.match_date)}`, targetExcerpt: match.location }} className="mt-3 inline-block text-sm text-muted underline decoration-ink-500 underline-offset-4 hover:text-white">Laporkan pertandingan</Link>
 
       {match.status === 'disputed' ? (
