@@ -9,25 +9,43 @@ const slotOf = (h) => (h < 11 ? 0 : h < 15 ? 1 : h < 18 ? 2 : 3);
 
 export const aiModelInfo = () => ({ name: model.name, version: model.version, algorithm: model.algorithm, trained_at: model.trained_at, roc_auc: model.metrics?.roc_auc ?? null });
 
+/** Cermin MatchRecommender::parseSchedule (PHP); hasil keduanya harus identik. */
 export function parseSchedule(text) {
   let t = String(text || '').toLowerCase();
+  // Normalisasi ejaan: "Jum'at" -> jumat, tanda pisah, "s/d"/"s.d."/"sd" -> sampai.
+  t = t.replace(/jum\s*'?\s*at/g, 'jumat').replace(/[–—]/g, '-').replace(/\bs\s*[/.]\s*d\b\.?|\bsd\b/g, ' sampai ');
+  // Nominal uang ("Rp 150.000", "1.50 jt") bukan jam.
+  t = t.replace(/rp\.?\s*[\d.,]+|[\d.,]+\s*(?:jt|juta|rb|ribu|k)\b/g, ' ');
+  // "Malam Minggu" lazimnya berarti Sabtu malam.
+  t = t.replace(/malam\s+minggu/g, 'sabtu malam');
+  // "minggu" yang berarti pekan, bukan hari Minggu.
+  t = t.replace(/\d+\s*(?:x|kali)?\s*minggu|seminggu|per\s*minggu|minggu\s+(?:ini|depan|lalu|sekali)/g, ' ');
+
   const days = new Set();
   const slots = new Set();
   if (/setiap hari|tiap hari|everyday|setiap saat/.test(t)) [0, 1, 2, 3, 4, 5, 6].forEach((d) => days.add(d));
   if (/akhir pekan|weekend/.test(t)) [5, 6].forEach((d) => days.add(d));
   if (/hari kerja|weekday/.test(t)) [0, 1, 2, 3, 4].forEach((d) => days.add(d));
-  Object.entries(DAY_WORDS).forEach(([w, d]) => t.includes(w) && days.add(d));
-  const range = t.match(/(senin|selasa|rabu|kamis|jumat|sabtu)\s*(?:-|–|s\.?d\.?|sampai)\s*(selasa|rabu|kamis|jumat|sabtu|minggu)/);
-  if (range) for (let d = DAY_WORDS[range[1]]; d <= DAY_WORDS[range[2]]; d++) days.add(d);
-  ['pagi', 'siang', 'sore', 'malam'].forEach((w, i) => t.includes(w) && slots.add(i));
-  t = t.replace(/\b([01]?\d|2[0-3])[.:][0-5]\d\s*(?:-|–|s\.?d\.?|sampai)\s*([01]?\d|2[0-4])[.:][0-5]\d\b/g, (_, a, b) => {
+  const dayRe = '(senin|selasa|rabu|kamis|jumat|sabtu|minggu|ahad)';
+  // Rentang hari "Senin-Jumat", "Senin sampai Jumat", termasuk melewati akhir pekan ("Kamis-Selasa").
+  for (const r of t.matchAll(new RegExp(`\\b${dayRe}\\s*(?:-|sampai|hingga)\\s*${dayRe}\\b`, 'g'))) {
+    let d = DAY_WORDS[r[1]];
+    const to = DAY_WORDS[r[2]];
+    for (let i = 0; i < 7; i++) { days.add(d); if (d === to) break; d = (d + 1) % 7; }
+  }
+  for (const w of t.matchAll(new RegExp(`\\b${dayRe}\\b`, 'g'))) days.add(DAY_WORDS[w[1]]);
+
+  ['pagi', 'siang', 'sore', 'malam'].forEach((w, i) => new RegExp(`\\b${w}\\b`).test(t) && slots.add(i));
+  // Rentang jam "16.00-18.00": tiap jam dari mulai sampai sebelum jam selesai; lewat tengah malam berhenti di 24.
+  t = t.replace(/\b([01]?\d|2[0-3])[.:][0-5]\d\s*(?:-|sampai|hingga)\s*([01]?\d|2[0-4])[.:][0-5]\d\b/g, (_, a, b) => {
     const from = Number(a);
-    const to = Math.max(from + 1, Number(b));
+    const to = Number(b) <= from ? 24 : Number(b);
     for (let h = from; h < to; h++) slots.add(slotOf(h));
     return ' ';
   });
   for (const m of t.matchAll(/\b([01]?\d|2[0-3])[.:][0-5]\d\b/g)) slots.add(slotOf(Number(m[1])));
-  return { days: [...days], slots: [...slots] };
+  const num = (a, b) => a - b;
+  return { days: [...days].sort(num), slots: [...slots].sort(num) };
 }
 
 export function scheduleOverlap(a, b) {

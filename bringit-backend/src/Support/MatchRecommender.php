@@ -82,33 +82,57 @@ class MatchRecommender
         return array_fill_keys(array_map('intval', array_column($rows, 'o')), true);
     }
 
-    /** Hari (0=Senin..6=Minggu) dan slot waktu (pagi/siang/sore/malam) dari teks jadwal bebas. */
+    /**
+     * Hari (0=Senin..6=Minggu) dan slot waktu (0 pagi, 1 siang, 2 sore, 3 malam) dari teks jadwal bebas.
+     * Harus identik dengan bringit-frontend/src/services/mock/recommender.js (diuji WF-15..).
+     */
     public static function parseSchedule($text)
     {
         $t = mb_strtolower((string) $text);
+        // Normalisasi ejaan: "Jum'at" -> jumat, tanda pisah, "s/d"/"s.d."/"sd" -> sampai.
+        $t = preg_replace("/jum\s*'?\s*at/u", 'jumat', $t);
+        $t = str_replace(['–', '—'], '-', $t);
+        $t = preg_replace('/\bs\s*[\/.]\s*d\b\.?|\bsd\b/u', ' sampai ', $t);
+        // Nominal uang ("Rp 150.000", "1.50 jt") bukan jam.
+        $t = preg_replace('/rp\.?\s*[\d.,]+|[\d.,]+\s*(?:jt|juta|rb|ribu|k)\b/u', ' ', $t);
+        // "Malam Minggu" lazimnya berarti Sabtu malam.
+        $t = preg_replace('/malam\s+minggu/u', 'sabtu malam', $t);
+        // "minggu" yang berarti pekan, bukan hari Minggu.
+        $t = preg_replace('/\d+\s*(?:x|kali)?\s*minggu|seminggu|per\s*minggu|minggu\s+(?:ini|depan|lalu|sekali)/u', ' ', $t);
+
         $days = [];
         if (preg_match('/setiap hari|tiap hari|everyday|setiap saat/', $t)) $days = range(0, 6);
         if (preg_match('/akhir pekan|weekend/', $t)) $days = array_merge($days, [5, 6]);
         if (preg_match('/hari kerja|weekday/', $t)) $days = array_merge($days, range(0, 4));
-        foreach (self::DAY_WORDS as $w => $d) if (str_contains($t, $w)) $days[] = $d;
-        // Rentang hari "Senin-Jumat".
-        if (preg_match('/(senin|selasa|rabu|kamis|jumat|sabtu)\s*(?:-|–|s\.?d\.?|sampai)\s*(selasa|rabu|kamis|jumat|sabtu|minggu)/u', $t, $mm)) {
-            $days = array_merge($days, range(self::DAY_WORDS[$mm[1]], self::DAY_WORDS[$mm[2]]));
+        $dayRe = '(senin|selasa|rabu|kamis|jumat|sabtu|minggu|ahad)';
+        // Rentang hari "Senin-Jumat", "Senin sampai Jumat", termasuk melewati akhir pekan ("Kamis-Selasa").
+        if (preg_match_all("/\\b{$dayRe}\\s*(?:-|sampai|hingga)\\s*{$dayRe}\\b/u", $t, $ranges, PREG_SET_ORDER)) {
+            foreach ($ranges as $r) {
+                $d = self::DAY_WORDS[$r[1]];
+                $to = self::DAY_WORDS[$r[2]];
+                for ($i = 0; $i < 7; $i++) { $days[] = $d; if ($d === $to) break; $d = ($d + 1) % 7; }
+            }
         }
+        if (preg_match_all("/\\b{$dayRe}\\b/u", $t, $words)) foreach ($words[1] as $w) $days[] = self::DAY_WORDS[$w];
+
         $slots = [];
-        foreach (['pagi' => 0, 'siang' => 1, 'sore' => 2, 'malam' => 3] as $w => $s) if (str_contains($t, $w)) $slots[] = $s;
+        foreach (['pagi' => 0, 'siang' => 1, 'sore' => 2, 'malam' => 3] as $w => $s) if (preg_match("/\\b{$w}\\b/u", $t)) $slots[] = $s;
         $slotOf = function ($h) { return $h < 11 ? 0 : ($h < 15 ? 1 : ($h < 18 ? 2 : 3)); };
-        // Rentang jam "16.00–18.00": tiap jam dari mulai sampai sebelum jam selesai.
-        $t = preg_replace_callback('/\b([01]?\d|2[0-3])[.:][0-5]\d\s*(?:-|–|s\.?d\.?|sampai)\s*([01]?\d|2[0-4])[.:][0-5]\d\b/u', function ($r) use (&$slots, $slotOf) {
+        // Rentang jam "16.00-18.00": tiap jam dari mulai sampai sebelum jam selesai; lewat tengah malam berhenti di 24.
+        $t = preg_replace_callback('/\b([01]?\d|2[0-3])[.:][0-5]\d\s*(?:-|sampai|hingga)\s*([01]?\d|2[0-4])[.:][0-5]\d\b/u', function ($r) use (&$slots, $slotOf) {
             $from = (int) $r[1];
-            $to = max($from + 1, (int) $r[2]);
+            $to = (int) $r[2] <= $from ? 24 : (int) $r[2];
             for ($h = $from; $h < $to; $h++) $slots[] = $slotOf($h);
             return ' ';
         }, $t);
         if (preg_match_all('/\b([01]?\d|2[0-3])[.:][0-5]\d\b/', $t, $hh)) {
             foreach ($hh[1] as $h) $slots[] = $slotOf((int) $h);
         }
-        return ['days' => array_values(array_unique($days)), 'slots' => array_values(array_unique($slots))];
+        $days = array_values(array_unique($days));
+        $slots = array_values(array_unique($slots));
+        sort($days);
+        sort($slots);
+        return ['days' => $days, 'slots' => $slots];
     }
 
     /** Kecocokan jadwal 0-1 (sama dengan generate_dataset.schedule_overlap); 0.2 (≈ rata-rata data latih, netral) bila jadwal tidak diketahui. */

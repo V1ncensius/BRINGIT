@@ -79,6 +79,15 @@ check('WB-33', 'scheduleOverlap', 'P3 hari sama, jam beda -> 0.3', 0.3, MatchRec
 check('WB-34', 'scheduleOverlap', 'P4 slot tidak diketahui -> faktor 0.7', 0.35, MatchRecommender::scheduleOverlap('Sabtu', 'Sabtu & Minggu'));
 check('WB-35', 'scheduleOverlap', 'P5 tidak ada hari yang sama -> 0', 0.0, MatchRecommender::scheduleOverlap('Senin malam', 'Sabtu malam'));
 
+$ps = fn($t) => MatchRecommender::parseSchedule($t);
+check('WB-64', 'parseSchedule', '"s/d" sebagai rentang hari', ['days' => [0, 1, 2, 3, 4], 'slots' => [2]], $ps('Senin s/d Jumat sore'));
+check('WB-65', 'parseSchedule', 'rentang melewati akhir pekan', ['days' => [0, 1, 3, 4, 5, 6], 'slots' => [3]], $ps('Kamis-Selasa malam'));
+check('WB-66', 'parseSchedule', "ejaan Jum'at dalam rentang", ['days' => [4, 5, 6], 'slots' => []], $ps("Jum'at-Minggu"));
+check('WB-67', 'parseSchedule', '"malam minggu" = Sabtu malam', ['days' => [5], 'slots' => [3]], $ps('Malam minggu'));
+check('WB-68', 'parseSchedule', '"2 minggu sekali" bukan hari Minggu', ['days' => [5], 'slots' => []], $ps('Main 2 minggu sekali, Sabtu'));
+check('WB-69', 'parseSchedule', 'nominal uang bukan jam', ['days' => [5, 6], 'slots' => []], $ps('Weekend, sewa 1.50 jt'));
+check('WB-70', 'parseSchedule', 'jam lewat tengah malam', ['days' => [5], 'slots' => [3]], $ps('Sabtu 22.00-01.00'));
+
 /* ---------- MatchRecommender::predict ---------- */
 $ideal = ['elo_gap' => 0.3, 'level_diff' => 0, 'same_city' => 1, 'schedule_overlap' => 0.8, 'accept_rate' => 0.7, 'cancel_rate' => 0.0, 'violations' => 0, 'activity' => 0.4, 'played_before' => 0];
 $bad = ['elo_gap' => 2.5, 'level_diff' => 2, 'same_city' => 0, 'schedule_overlap' => 0.0, 'accept_rate' => 0.3, 'cancel_rate' => 0.4, 'violations' => 3, 'activity' => 0.0, 'played_before' => 0];

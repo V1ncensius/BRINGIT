@@ -33,19 +33,21 @@ const vectors = [
   { elo_gap: 2.5, level_diff: 2, same_city: 0, schedule_overlap: 0, accept_rate: 0.3, cancel_rate: 0.4, violations: 3, activity: 0, played_before: 0 },
   { elo_gap: 1.1, level_diff: 1, same_city: 1, schedule_overlap: 0.35, accept_rate: 0.5, cancel_rate: 0.1, violations: 1, activity: 0.2, played_before: 1 },
 ];
-const schedules = [['Sabtu, 16.00–18.00', 'Sabtu & Minggu · 18.00–21.00 WIB'], ['Senin-Jumat malam', 'Rabu 19.00'], ['', 'Sabtu']];
+const schedules = [
+  ['Sabtu, 16.00–18.00', 'Sabtu & Minggu · 18.00–21.00 WIB'], ['Senin-Jumat malam', 'Rabu 19.00'], ['', 'Sabtu'],
+  ['Senin s/d Jumat sore', 'Kamis-Selasa malam'], ["Jum'at-Minggu", 'Malam minggu'], ['Main 2 minggu sekali, Sabtu', 'Weekend, sewa 1.50 jt'],
+  ['Sabtu 22.00-01.00', 'Minggu pagi 07.00 - 09.00'],
+];
 const php = process.env.PHP_BIN || 'php';
 const backend = new URL('../../bringit-backend/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const code = `require '${backend}src/Support/MatchRecommender.php'; $in = json_decode(stream_get_contents(STDIN), true);
-echo json_encode(['p' => array_map(fn($v) => MatchRecommender::predict($v), $in['v']), 's' => array_map(fn($x) => MatchRecommender::scheduleOverlap($x[0], $x[1]), $in['s']), 'k' => array_map(fn($x) => MatchRecommender::parseSchedule($x[0]), $in['s'])], JSON_UNESCAPED_UNICODE);`;
+echo json_encode(['p' => array_map(fn($v) => MatchRecommender::predict($v), $in['v']), 's' => array_map(fn($x) => MatchRecommender::scheduleOverlap($x[0], $x[1]), $in['s']), 'k' => array_map(fn($x) => MatchRecommender::parseSchedule($x[0]), $in['s']), 'k2' => array_map(fn($x) => MatchRecommender::parseSchedule($x[1]), $in['s'])], JSON_UNESCAPED_UNICODE);`;
 const out = JSON.parse(execFileSync(php, ['-r', code], { input: JSON.stringify({ v: vectors, s: schedules }) }).toString());
 vectors.forEach((v, i) => check(`WF-${12 + i}`, 'predict JS = PHP', `vektor #${i + 1}`, out.p[i], predict(v)));
+const n = schedules.length;
 schedules.forEach((s, i) => check(`WF-${15 + i}`, 'scheduleOverlap JS = PHP', `"${s[0] || '(kosong)'}" vs "${s[1]}"`, out.s[i], scheduleOverlap(s[0], s[1])));
-schedules.forEach((s, i) => {
-  const js = parseSchedule(s[0]);
-  const norm = (x) => ({ days: [...x.days].sort(), slots: [...x.slots].sort() });
-  check(`WF-${18 + i}`, 'parseSchedule JS = PHP', `"${s[0] || '(kosong)'}"`, norm(out.k[i]), norm(js));
-});
+schedules.forEach((s, i) => check(`WF-${15 + n + i}`, 'parseSchedule JS = PHP', `"${s[0] || '(kosong)'}"`, out.k[i], parseSchedule(s[0])));
+schedules.forEach((s, i) => check(`WF-${15 + 2 * n + i}`, 'parseSchedule JS = PHP', `"${s[1]}"`, out.k2[i], parseSchedule(s[1])));
 
 const pass = results.filter((r) => r.pass).length;
 console.log(`\n${pass}/${results.length} lulus`);
