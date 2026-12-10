@@ -235,7 +235,7 @@ class AdminController
             Database::run('DELETE FROM auth_tokens WHERE user_id=?', [$userId]);
             Database::run('DELETE FROM auth_token_requests WHERE user_id=?', [$userId]);
             $deletedEmail = 'deleted+' . $userId . '@privacy.invalid';
-            Database::run("UPDATE users SET name='Akun dihapus',email=?,phone='',password=?,email_verified=0,status='deleted',deleted_at=NOW(),auth_token_version=auth_token_version+1 WHERE id=?", [$deletedEmail,password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),$userId]);
+            Database::run("UPDATE users SET name='Akun dihapus',email=?,phone='',phone_normalized=NULL,password=?,email_verified=0,status='deleted',deleted_at=NOW(),auth_token_version=auth_token_version+1 WHERE id=?", [$deletedEmail,password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),$userId]);
             Database::run("UPDATE privacy_requests SET status='completed',admin_note=?,completed_at=NOW() WHERE id=?", ['Identitas akun dihapus/disamarkan; transaksi dan catatan sengketa yang wajib diaudit dipertahankan tanpa identitas langsung. Admin #' . $admin['id'],$request['id']]);
             $pdo->commit();
         } catch (Throwable $error) {

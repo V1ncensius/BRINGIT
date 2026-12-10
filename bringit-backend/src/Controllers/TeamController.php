@@ -182,7 +182,8 @@ class TeamController
         $phone = trim((string) ($b['phone'] ?? ''));
         if ($u['role'] === 'team' && $phone === '') Http::fail(422, 'Nomor WhatsApp wajib diisi.', ['phone' => 'Nomor WhatsApp wajib diisi.']);
         if ($phone !== '' && !AuthController::validPhone($phone)) Http::fail(422, 'Nomor HP tidak valid.', ['phone' => 'Nomor HP tidak valid.']);
-        Database::run('UPDATE users SET name=?, email=?, phone=? WHERE id=?', [trim($b['name']), trim($b['email']), $phone, $u['id']]);
+        if ($phone !== '' && AuthController::phoneTaken($phone, $u['id'])) Http::fail(409, 'Nomor HP sudah dipakai akun lain.', ['phone' => 'Nomor HP sudah dipakai akun lain.']);
+        Database::run('UPDATE users SET name=?, email=?, phone=?, phone_normalized=? WHERE id=?', [trim($b['name']), trim($b['email']), $phone, AuthController::normalizePhone($phone), $u['id']]);
         return P::publicUser(Database::one('SELECT * FROM users WHERE id = ?', [$u['id']]));
     }
 

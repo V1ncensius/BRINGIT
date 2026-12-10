@@ -95,8 +95,11 @@ foreach ($cities as $city) {
 
             $pdo->beginTransaction();
             try {
-                Database::run("INSERT INTO users (name,email,password,phone,role,status,email_verified) VALUES (?,?,?,?, 'team','verified',1)",
-                    [$captain, $email, $hash, '08' . mt_rand(1100000000, 9999999999)]);
+                // Nomor HP harus unik antar-akun (format kanonik 62xxxx di phone_normalized).
+                do { $phone = '08' . mt_rand(1100000000, 9999999999); $normalized = '62' . substr($phone, 1); }
+                while (Database::one('SELECT id FROM users WHERE phone_normalized=?', [$normalized]));
+                Database::run("INSERT INTO users (name,email,password,phone,phone_normalized,role,status,email_verified) VALUES (?,?,?,?,?, 'team','verified',1)",
+                    [$captain, $email, $hash, $phone, $normalized]);
                 $userId = Database::lastId();
                 Database::run('INSERT INTO teams (user_id,team_name,city,area,level,players,venue,schedule,about,primary_sport_id,verified,joined) VALUES (?,?,?,?,?,?,?,?,?,?,1,?)',
                     [$userId, $name, $city, $area, $level, $size, "{$area} {$style['venue']}, {$city}", $pick($schedules), $pick($abouts[$level]), $primary['id'], $joined]);

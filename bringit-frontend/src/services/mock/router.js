@@ -257,6 +257,19 @@ on('POST', '/auth/login', ({ body }) => {
   return { token: `mock.${u.id}`, user: publicUser(u) };
 });
 
+/** Sama dengan AuthController::normalizePhone: 0812.. / +62 812.. / 62812.. dianggap nomor yang sama. */
+const normalizePhone = (value) => {
+  const digits = String(value || '').replace(/\D+/g, '');
+  if (!digits) return null;
+  if (digits[0] === '0') return `62${digits.slice(1)}`;
+  if (digits[0] === '8') return `62${digits}`;
+  return digits;
+};
+const phoneTaken = (phone, exceptId = 0) => {
+  const n = normalizePhone(phone);
+  return !!n && D().users.some((u) => u.id !== exceptId && u.status !== 'deleted' && normalizePhone(u.phone) === n);
+};
+
 on('POST', '/auth/register', ({ body }) => {
   const errors = {};
   const role = body?.role;
@@ -267,6 +280,7 @@ on('POST', '/auth/register', ({ body }) => {
   if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(body?.password || '')) errors.password = 'Minimal 8 karakter, termasuk huruf dan angka.';
   if (Object.keys(errors).length) fail(422, 'Periksa kembali data yang diisi.', errors);
   if (D().users.some((u) => u.email.toLowerCase() === body.email.toLowerCase())) fail(409, 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.', { email: 'Email sudah terdaftar.' });
+  if (phoneTaken(body.phone)) fail(409, 'Nomor HP sudah terdaftar di akun lain. Gunakan nomor lain atau masuk ke akun Anda.', { phone: 'Nomor HP sudah terdaftar di akun lain.' });
 
   const id = nextId();
   // Mode demo: akun langsung dianggap sudah membuka tautan verifikasi email.
@@ -288,7 +302,37 @@ on('POST', '/auth/logout', () => ({ ok: true }));
 on('POST', '/auth/resend-verification', () => ({ message: 'Tautan verifikasi dikirim ulang.' }));
 on('POST', '/auth/forgot-password', ({ body }) => {
   if (!/^\S+@\S+\.\S+$/.test(body?.email || '')) fail(422, 'Masukkan email yang valid.');
-  return { message: 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.' };
+  const u = D().users.find((x) => x.email.toLowerCase() === body.email.trim().toLowerCase());
+  const base = 'Jika email terdaftar, kode atur ulang kata sandi 6 digit akan dikirim ke email tersebut.';
+  if (!u) return { message: base };
+  const code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  D().resetCodes ||= {};
+  D().resetCodes[u.id] = { code, expires: Date.now() + 15 * 60000, attempts: 0 };
+  save();
+  // Mode demo tidak mengirim email sungguhan, jadi kode ditampilkan langsung.
+  return { message: `${base} (Mode demo: kode Anda ${code})` };
+});
+on('POST', '/auth/reset-password', ({ body }) => {
+  const errors = {};
+  if (!/^\S+@\S+\.\S+$/.test(body?.email || '')) errors.email = 'Masukkan email yang valid.';
+  if (!/^\d{6}$/.test(String(body?.code || '').replace(/\s+/g, ''))) errors.code = 'Kode terdiri dari 6 angka.';
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(body?.password || '')) errors.password = 'Minimal 8 karakter, termasuk huruf dan angka.';
+  if (Object.keys(errors).length) fail(422, 'Periksa kembali data yang diisi.', errors);
+  const invalid = 'Kode tidak valid atau sudah kedaluwarsa. Minta kode baru.';
+  const u = D().users.find((x) => x.email.toLowerCase() === body.email.trim().toLowerCase());
+  const rec = u && D().resetCodes?.[u.id];
+  if (!rec || rec.expires < Date.now() || rec.attempts >= 5) fail(422, invalid, { code: invalid });
+  if (rec.code !== String(body.code).replace(/\s+/g, '')) {
+    rec.attempts += 1;
+    save();
+    const left = 5 - rec.attempts;
+    const msg = left > 0 ? `Kode salah. Sisa ${left} percobaan.` : invalid;
+    fail(422, msg, { code: msg });
+  }
+  u.password = body.password;
+  delete D().resetCodes[u.id];
+  save();
+  return { message: 'Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru.' };
 });
 on('POST', '/auth/change-password', ({ user, body }) => {
   if (user.password !== body?.current_password) fail(422, 'Kata sandi saat ini salah.', { current_password: 'Kata sandi saat ini salah.' });
@@ -355,6 +399,7 @@ on('PUT', '/users/me', ({ user, body }) => {
   if (!body.name?.trim()) fail(422, 'Nama wajib diisi.', { name: 'Nama wajib diisi.' });
   if (!/^\S+@\S+\.\S+$/.test(body.email || '')) fail(422, 'Format email tidak valid.', { email: 'Format email tidak valid.' });
   if (user.role === 'team' && !(body.phone || '').trim()) fail(422, 'Nomor WhatsApp wajib diisi.', { phone: 'Nomor WhatsApp wajib diisi.' });
+  if (phoneTaken(body.phone, user.id)) fail(409, 'Nomor HP sudah dipakai akun lain.', { phone: 'Nomor HP sudah dipakai akun lain.' });
   Object.assign(user, { name: body.name.trim(), email: body.email.trim(), phone: body.phone || '' });
   save();
   return publicUser(user);
@@ -966,7 +1011,7 @@ on('POST', '/notifications/read-all', ({ user }) => {
 });
 
 /* ------------------------------------------------------------------ dispatcher */
-const PUBLIC = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/resend-verification', '/sports'];
+const PUBLIC = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/resend-verification', '/sports'];
 
 on('GET', '/privacy/requests', ({ user }) => (D().privacyRequests || []).filter((r) => r.user_id === user.id).map(({ user_id, ...r }) => r));
 on('POST', '/privacy/requests', ({ user, body }) => {

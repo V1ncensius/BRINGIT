@@ -80,7 +80,11 @@ past = (date.today() - timedelta(days=1)).isoformat()
 
 # ------------------------------------------------------------------ UC-01 Registrasi
 ip = f"10.1.{RUN % 250}.1"
-base = {"role": "team", "name": "Uji Kapten", "team_name": f"Tim Uji {RUN}", "password": "abc12345", "phone": "081234567890", "city": "Bandung"}
+# Nomor HP wajib unik per akun, jadi setiap pendaftaran memakai nomor berbeda.
+phone_seq = iter(range(1, 100))
+uphone = lambda: f"0857{RUN:04d}{next(phone_seq):04d}"
+base = {"role": "team", "name": "Uji Kapten", "team_name": f"Tim Uji {RUN}", "password": "abc12345", "phone": uphone(), "city": "Bandung"}
+first_phone = base["phone"]
 s, b, _ = req("POST", "/auth/register", dict(base, email=f"uji{RUN}@test.id"), ip=ip)
 case("BB-01", "UC-01", "EP", "Registrasi tim dengan data valid", "200, wajib verifikasi email", s, s == 200 and b.get("email_verification_required") is True)
 s, b, _ = req("POST", "/auth/register", {}, ip=ip)
@@ -93,13 +97,16 @@ s, b, _ = req("POST", "/auth/register", dict(base, email=f"u3{RUN}@test.id", pas
 case("BB-05", "UC-01", "EP", "Kata sandi tanpa angka", "422 errors.password", s, s == 422 and "password" in b.get("errors", {}))
 s, b, _ = req("POST", "/auth/register", dict(base, email=f"u4{RUN}@test.id", phone=""), ip=ip)
 case("BB-06", "UC-01", "DT", "Peran tim tanpa nomor HP", "422 errors.phone", s, s == 422 and "phone" in b.get("errors", {}))
-s, b, _ = req("POST", "/auth/register", dict(base, email="kapten@garudaunited.id"), ip=ip)
+s, b, _ = req("POST", "/auth/register", dict(base, email="kapten@garudaunited.id", phone=uphone()), ip=ip)
 case("BB-07", "UC-01", "EG", "Email sudah terdaftar", "409", s, s == 409)
+dup = "+62 " + first_phone[1:4] + "-" + first_phone[4:8] + "-" + first_phone[8:]
+s, b, _ = req("POST", "/auth/register", dict(base, email=f"dup{RUN}@test.id", phone=dup), ip=ip)
+case("BB-88", "UC-01", "EG", "Nomor HP sudah terdaftar (format +62 berbeda)", "409 errors.phone", s, s == 409 and "phone" in b.get("errors", {}), dup)
 s, b, _ = req("POST", "/auth/register", dict(base, email=f"u5{RUN}@test.id", role="admin"), ip=ip)
 case("BB-08", "UC-01", "EG", "Mendaftar dengan peran admin", "422 errors.role", s, s == 422 and "role" in b.get("errors", {}))
 s, b, _ = req("POST", "/auth/register", dict(base, email=f"u6{RUN}@test.id", role="referee", phone=""), ip=ip)
 case("BB-09", "UC-01", "DT", "Peran wasit tanpa nomor HP (opsional) — pendaftaran ke-2 dari IP ini", "200", s, s == 200)
-codes = [req("POST", "/auth/register", dict(base, email=f"rl{i}{RUN}@test.id"), ip=ip)[0] for i in range(4)]
+codes = [req("POST", "/auth/register", dict(base, email=f"rl{i}{RUN}@test.id", phone=uphone()), ip=ip)[0] for i in range(4)]
 case("BB-10", "UC-01", "BVA", "Pendaftaran ke-3..6 dari satu IP (batas 5/jam)", "ke-6 ditolak 429", codes, codes[-1] == 429 and codes[:3] == [200, 200, 200], str(codes))
 
 # ------------------------------------------------------------------ UC-02 Login
@@ -127,6 +134,32 @@ s, b, _ = req("GET", "/auth/me", token=t, ip=ip)
 case("BB-18", "UC-02", "ST", "Token dipakai setelah logout", "401", s, s == 401)
 s, b, _ = req("POST", "/auth/forgot-password", {"email": f"tidakada{RUN}@test.id"}, ip=ip)
 case("BB-19", "UC-02", "EG", "Lupa sandi untuk email tak terdaftar", "200 pesan generik", s, s == 200 and "Jika email terdaftar" in b.get("message", ""))
+
+# Atur ulang kata sandi dengan kode 6 digit. Kode asli hanya ada di email, jadi untuk uji
+# hash kode diketahui (000000/123456) ditanam langsung di database uji lewat MYSQL_BIN.
+rip = f"10.6.{RUN % 250}.3"
+reset_email = "kapten@bandungcity.id"
+s, b, _ = req("POST", "/auth/forgot-password", {"email": reset_email}, ip=rip)
+case("BB-89", "UC-02", "EP", "Lupa sandi email terdaftar", "200 pesan kode 6 digit", s, s == 200 and "kode" in b.get("message", "").lower())
+s, b, _ = req("POST", "/auth/reset-password", {"email": reset_email, "code": "12ab", "password": "baru12345"}, ip=rip)
+case("BB-90", "UC-02", "EP", "Format kode bukan 6 angka", "422 errors.code", s, s == 422 and "code" in b.get("errors", {}))
+if MYSQL:
+    uid = sql(f"SELECT id FROM users WHERE email='{reset_email}'")
+    plant = lambda code: sql(f"UPDATE auth_tokens SET token_hash=SHA2(CONCAT('reset_password|',{uid},'|','{code}'),256), used_at=NULL, attempts=0, expires_at=DATE_ADD(NOW(),INTERVAL 15 MINUTE) WHERE user_id={uid} AND purpose='reset_password'")
+    plant("123456")
+    s, b, _ = req("POST", "/auth/reset-password", {"email": reset_email, "code": "000000", "password": "baru12345"}, ip=rip)
+    case("BB-91", "UC-02", "EG", "Kode salah pertama kali", "422 sisa 4 percobaan", s, s == 422 and "Sisa 4" in b.get("message", ""))
+    for _ in range(4):
+        req("POST", "/auth/reset-password", {"email": reset_email, "code": "000000", "password": "baru12345"}, ip=rip)
+    s, b, _ = req("POST", "/auth/reset-password", {"email": reset_email, "code": "123456", "password": "baru12345"}, ip=rip)
+    case("BB-92", "UC-02", "ST", "Kode benar setelah 5x salah (kode hangus)", "422", s, s == 422)
+    plant("123456")
+    s, b, _ = req("POST", "/auth/reset-password", {"email": reset_email, "code": "123456", "password": PW + "x9"}, ip=rip)
+    s2, _, _ = req("POST", "/auth/login", {"email": reset_email, "password": PW + "x9"}, ip=rip)
+    case("BB-93", "UC-02", "ST", "Kode benar -> sandi berganti, bisa login dengan sandi baru", "200 lalu login 200", s, s == 200 and s2 == 200)
+    s, b, _ = req("POST", "/auth/reset-password", {"email": reset_email, "code": "123456", "password": PW + "y9"}, ip=rip)
+    case("BB-94", "UC-02", "ST", "Kode yang sudah dipakai digunakan ulang", "422", s, s == 422)
+    sql(f"UPDATE users SET password=(SELECT p FROM (SELECT password p FROM users WHERE email='kapten@garudaunited.id') x) WHERE id={uid}")
 
 # ------------------------------------------------------------------ UC-03 Profil tim
 ip = f"10.5.{RUN % 250}.1"

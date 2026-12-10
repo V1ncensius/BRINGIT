@@ -23,11 +23,12 @@ $teams = [
 ];
 
 $ids = [];
-foreach ($teams as $t) {
+foreach ($teams as $i => $t) {
     [$email, $captain, $name, $level, $area, $elo, $venue, $schedule, $about] = $t;
     Database::run(
-        'INSERT INTO users (name, email, password, phone, role, status) VALUES (?,?,?,?,?,?)',
-        [$captain, $email, $PASS, '0812 0000 0000', 'team', 'verified']
+        'INSERT INTO users (name, email, password, phone, phone_normalized, role, status) VALUES (?,?,?,?,?,?,?)',
+        // Nomor HP unik per akun (cek duplikat registrasi), format 0812 0000 00NN.
+        [$captain, $email, $PASS, $phone = sprintf('0812 0000 %04d', $i + 1), '62' . substr(preg_replace('/\D+/', '', $phone), 1), 'team', 'verified']
     );
     $uid = Database::lastId();
     Database::run(

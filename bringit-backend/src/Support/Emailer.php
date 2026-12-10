@@ -136,11 +136,12 @@ class Emailer
         self::send($email, 'Verifikasi email BRINGIT', "Halo {$name},\n\nVerifikasi email untuk mengaktifkan akun BRINGIT:\n{$url}\n\nTautan berlaku selama 24 jam. Jika Anda tidak mendaftar, abaikan email ini.");
     }
 
-    public static function sendPasswordReset($email, $name, $token)
+    /** Kode 6 digit untuk atur ulang kata sandi. Tautan hanya membuka formulir; kode tetap harus diketik. */
+    public static function sendPasswordResetCode($email, $name, $code, $minutes)
     {
         $config = require dirname(__DIR__, 2) . '/config.php';
         $base = rtrim((string) ($config['frontend_url'] ?? 'http://127.0.0.1:5173'), '/');
-        $url = $base . '/reset-password?token=' . rawurlencode((string) $token);
-        self::send($email, 'Atur ulang kata sandi BRINGIT', "Halo {$name},\n\nGunakan tautan berikut untuk mengatur ulang kata sandi:\n{$url}\n\nTautan berlaku selama 60 menit. Jika Anda tidak meminta perubahan ini, abaikan email ini.");
+        $url = $base . '/reset-password?email=' . rawurlencode((string) $email);
+        self::send($email, "Kode atur ulang kata sandi BRINGIT: {$code}", "Halo {$name},\n\nKode atur ulang kata sandi BRINGIT Anda:\n\n    {$code}\n\nMasukkan kode ini di halaman atur ulang kata sandi:\n{$url}\n\nKode berlaku {$minutes} menit dan hangus setelah 5 kali salah. Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku dari BRINGIT.\nJika Anda tidak meminta atur ulang kata sandi, abaikan email ini; kata sandi Anda tidak berubah.");
     }
 }

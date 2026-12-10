@@ -119,6 +119,26 @@ check('WB-51', 'P::opponentContact', 'P5 nomor terlalu pendek -> tanpa link WA',
 check('WB-52', 'P::opponentContact', 'P6 nomor kosong -> null', null, $contact('', 'scheduled'));
 Database::run('UPDATE users SET phone=? WHERE id=?', [$orig, $opp['user_id']]);
 
+/* ---------- AuthController::normalizePhone (V(G) = 4) / phoneTaken (V(G) = 3) ---------- */
+check('WB-53', 'normalizePhone', 'P1 kosong / tanpa angka -> null', null, AuthController::normalizePhone(' - '));
+check('WB-54', 'normalizePhone', 'P2 awalan 0 -> 62', '6281234567890', AuthController::normalizePhone('0812-3456-7890'));
+check('WB-55', 'normalizePhone', 'P3 awalan 8 -> 62', '6281234567890', AuthController::normalizePhone('812 3456 7890'));
+check('WB-56', 'normalizePhone', 'P4 +62 dipertahankan', '6281234567890', AuthController::normalizePhone('+62 812 3456 7890'));
+$owner = Database::one("SELECT id, phone FROM users WHERE phone_normalized IS NOT NULL AND status<>'deleted' ORDER BY id LIMIT 1");
+$ownerPlus = '+' . AuthController::normalizePhone($owner['phone']);
+check('WB-57', 'phoneTaken', 'P1 nomor kosong -> false', false, AuthController::phoneTaken(''));
+check('WB-58', 'phoneTaken', 'P2 nomor akun lain (format beda) -> true', true, AuthController::phoneTaken($ownerPlus));
+check('WB-59', 'phoneTaken', 'P3 nomor milik sendiri -> false', false, AuthController::phoneTaken($ownerPlus, $owner['id']));
+
+/* ---------- AuthController::resetPassword kode 6 digit (cabang hash/attempt) ---------- */
+$code = call_private('AuthController', 'issueResetCode', $owner['id']);
+$row = Database::one("SELECT * FROM auth_tokens WHERE user_id=? AND purpose='reset_password'", [$owner['id']]);
+check('WB-60', 'issueResetCode', 'kode 6 angka', 1, preg_match('/^\d{6}$/', $code));
+check('WB-61', 'issueResetCode', 'kode disimpan sebagai hash SHA-256', true, $row['token_hash'] !== $code && $row['token_hash'] === call_private('AuthController', 'resetCodeHash', $owner['id'], $code));
+check('WB-62', 'issueResetCode', 'berlaku 15 menit', true, abs(strtotime($row['expires_at']) - time() - 900) <= 5);
+check('WB-63', 'resetCodeHash', 'kode sama, akun beda -> hash beda', true, call_private('AuthController', 'resetCodeHash', 1, '123456') !== call_private('AuthController', 'resetCodeHash', 2, '123456'));
+Database::run("DELETE FROM auth_tokens WHERE user_id=? AND purpose='reset_password'", [$owner['id']]);
+
 $pass = count(array_filter($results, fn($r) => $r['pass']));
 fwrite(STDOUT, sprintf("\n%d/%d lulus\n", $pass, count($results)));
 if (!empty($argv[1])) file_put_contents($argv[1], json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));

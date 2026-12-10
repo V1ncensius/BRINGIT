@@ -11,21 +11,64 @@ class AuthController
         return is_string($value) && preg_match('/^\+?[0-9][0-9\s-]{7,15}$/', trim($value)) && strlen(preg_replace('/\D+/', '', $value)) >= 9;
     }
 
+    /**
+     * Bentuk kanonik nomor HP untuk cek duplikat: hanya angka, awalan 0 atau 8 menjadi 62.
+     * "0812-3456-7890", "+62 812 3456 7890", dan "6281234567890" dianggap nomor yang sama.
+     */
+    public static function normalizePhone($value)
+    {
+        $digits = preg_replace('/\D+/', '', (string) $value);
+        if ($digits === '') return null;
+        if ($digits[0] === '0') return '62' . substr($digits, 1);
+        if ($digits[0] === '8') return '62' . $digits;
+        return $digits;
+    }
+
+    /** True bila nomor HP sudah dipakai akun lain yang belum dihapus. */
+    public static function phoneTaken($phone, $exceptUserId = 0)
+    {
+        $normalized = self::normalizePhone($phone);
+        if ($normalized === null) return false;
+        return (bool) Database::one("SELECT id FROM users WHERE phone_normalized=? AND id<>? AND status<>'deleted' LIMIT 1", [$normalized, (int) $exceptUserId]);
+    }
+
     private static function validPassword($value)
     {
         return is_string($value) && preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $value);
     }
 
+    /** Masa berlaku dan batas salah input kode atur ulang kata sandi. */
+    const RESET_CODE_MINUTES = 15;
+    const RESET_CODE_MAX_ATTEMPTS = 5;
+
+    private static function storeToken($userId, $purpose, $hash, $seconds)
+    {
+        Database::run(
+            'INSERT INTO auth_tokens (user_id,purpose,token_hash,expires_at,created_at,used_at,attempts) VALUES (?,?,?,?,NOW(),NULL,0)
+             ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at),created_at=NOW(),used_at=NULL,attempts=0',
+            [(int) $userId, $purpose, $hash, date('Y-m-d H:i:s', time() + $seconds)]
+        );
+        Database::run('INSERT INTO auth_token_requests (user_id,purpose,requested_at) VALUES (?,?,NOW())', [(int) $userId,$purpose]);
+    }
+
     private static function issueToken($userId, $purpose, $hours)
     {
         $token = bin2hex(random_bytes(32));
-        Database::run(
-            'INSERT INTO auth_tokens (user_id,purpose,token_hash,expires_at,created_at,used_at) VALUES (?,?,?,?,NOW(),NULL)
-             ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at),created_at=NOW(),used_at=NULL',
-            [(int) $userId, $purpose, hash('sha256', $token), date('Y-m-d H:i:s', time() + $hours * 3600)]
-        );
-        Database::run('INSERT INTO auth_token_requests (user_id,purpose,requested_at) VALUES (?,?,NOW())', [(int) $userId,$purpose]);
+        self::storeToken($userId, $purpose, hash('sha256', $token), $hours * 3600);
         return $token;
+    }
+
+    /** Hash kode atur ulang; id pengguna ikut di-hash agar kode yang sama milik akun lain tidak bertabrakan. */
+    private static function resetCodeHash($userId, $code)
+    {
+        return hash('sha256', 'reset_password|' . (int) $userId . '|' . $code);
+    }
+
+    private static function issueResetCode($userId)
+    {
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        self::storeToken($userId, 'reset_password', self::resetCodeHash($userId, $code), self::RESET_CODE_MINUTES * 60);
+        return $code;
     }
 
     private static function tokenLimitReached($userId, $purpose)
@@ -67,6 +110,8 @@ class AuthController
         // Cegah pembuatan akun massal dari satu alamat IP. Hanya akun yang berhasil dibuat yang dihitung,
         // sehingga pengguna yang salah mengisi formulir tidak ikut terblokir.
         RateLimit::guard('register_ip', RateLimit::clientIp(), 5, 3600, 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.');
+        // Batasi percobaan dengan email/nomor yang sudah terdaftar agar tidak dipakai untuk menebak data akun lain.
+        RateLimit::guard('register_dup_ip', RateLimit::clientIp(), 20, 3600, 'Terlalu banyak percobaan pendaftaran dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
         $errors = [];
         $role = is_string($body['role'] ?? null) ? $body['role'] : '';
@@ -84,14 +129,23 @@ class AuthController
         if ($role === 'team' && $phoneInput === '') $errors['phone'] = 'Nomor HP/WhatsApp wajib diisi.';
         elseif ($phoneInput !== '' && !self::validPhone($phoneInput)) $errors['phone'] = 'Nomor HP tidak valid.';
         if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
-        if (Database::one('SELECT id FROM users WHERE email=?', [$email])) Http::fail(409, 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.', ['email' => 'Email sudah terdaftar.']);
+        $duplicates = [];
+        if (Database::one('SELECT id FROM users WHERE email=?', [$email])) $duplicates['email'] = 'Email sudah terdaftar.';
+        if ($phoneInput !== '' && self::phoneTaken($phoneInput)) $duplicates['phone'] = 'Nomor HP sudah terdaftar di akun lain.';
+        if ($duplicates) {
+            RateLimit::record('register_dup_ip', RateLimit::clientIp(), 3600);
+            $message = isset($duplicates['email'])
+                ? 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.'
+                : 'Nomor HP sudah terdaftar di akun lain. Gunakan nomor lain atau masuk ke akun Anda.';
+            Http::fail(409, $message, $duplicates);
+        }
 
         $city = is_string($body['city'] ?? null) && trim($body['city']) !== '' ? trim($body['city']) : 'Bandung';
-        $phone = is_string($body['phone'] ?? null) ? trim($body['phone']) : '';
+        $phone = $phoneInput;
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
-            Database::run('INSERT INTO users (name,email,password,phone,role,status,email_verified) VALUES (?,?,?,?,?,\'pending\',0)', [$name,$email,password_hash($password,PASSWORD_DEFAULT),$phone,$role]);
+            Database::run('INSERT INTO users (name,email,password,phone,phone_normalized,role,status,email_verified) VALUES (?,?,?,?,?,?,\'pending\',0)', [$name,$email,password_hash($password,PASSWORD_DEFAULT),$phone,self::normalizePhone($phone),$role]);
             $userId = Database::lastId();
             if ($role === 'team') {
                 Database::run("INSERT INTO teams (user_id,team_name,city,level,players,verified,joined) VALUES (?,?,?,'Pemula',0,0,?)", [$userId,$teamName,$city,P::today()]);
@@ -212,36 +266,63 @@ class AuthController
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::fail(422, 'Masukkan email yang valid.');
         $user = Database::one('SELECT id,name,email,email_verified FROM users WHERE email=?', [$email]);
         if ($user && (int) $user['email_verified'] && !self::tokenLimitReached($user['id'], 'reset_password')) {
-            $token = self::issueToken($user['id'], 'reset_password', 1);
-            try { Emailer::sendPasswordReset($email, $user['name'], $token); }
+            $code = self::issueResetCode($user['id']);
+            try { Emailer::sendPasswordResetCode($email, $user['name'], $code, self::RESET_CODE_MINUTES); }
             catch (Throwable $error) { error_log('BRINGIT password reset email delivery failed: ' . $error->getMessage()); }
         }
-        return ['message' => 'Jika email terdaftar, tautan atur ulang kata sandi akan dikirim.'];
+        return ['message' => 'Jika email terdaftar, kode atur ulang kata sandi 6 digit akan dikirim ke email tersebut.'];
     }
 
+    /**
+     * UC-02 atur ulang kata sandi dengan kode 6 digit dari email. Kode berlaku 15 menit,
+     * hangus setelah 5 kali salah, dan pesan gagal tidak membedakan email tak terdaftar.
+     */
     public static function resetPassword()
     {
+        $ip = RateLimit::clientIp();
+        RateLimit::guard('reset_fail_ip', $ip, 20, 3600, 'Terlalu banyak percobaan kode dari jaringan ini. Coba lagi dalam 1 jam.');
         $body = Http::body();
-        $token = $body['token'] ?? '';
+        $email = strtolower(trim(is_string($body['email'] ?? null) ? $body['email'] : ''));
+        $code = is_string($body['code'] ?? null) ? preg_replace('/\s+/', '', $body['code']) : '';
         $password = $body['password'] ?? '';
-        if (!self::validPassword($password)) Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['password' => 'Minimal 8 karakter, termasuk huruf dan angka.']);
-        $record = self::validToken($token);
-        if (!$record || $record['purpose'] !== 'reset_password') Http::fail(422, 'Tautan atur ulang tidak valid atau sudah kedaluwarsa.');
+        $errors = [];
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Masukkan email yang valid.';
+        if (!preg_match('/^\d{6}$/', $code)) $errors['code'] = 'Kode terdiri dari 6 angka.';
+        if (!self::validPassword($password)) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
+        if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
+
+        $invalid = 'Kode tidak valid atau sudah kedaluwarsa. Minta kode baru.';
+        $user = Database::one("SELECT id,email FROM users WHERE email=? AND status<>'deleted'", [$email]);
+        if (!$user) {
+            RateLimit::record('reset_fail_ip', $ip, 3600);
+            Http::fail(422, $invalid, ['code' => $invalid]);
+        }
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
-            $locked = Database::one('SELECT * FROM auth_tokens WHERE id=? FOR UPDATE', [$record['id']]);
-            if (!$locked || $locked['used_at'] || strtotime($locked['expires_at']) <= time()) Http::fail(422, 'Tautan atur ulang tidak valid atau sudah kedaluwarsa.');
-            Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($password,PASSWORD_DEFAULT),$record['user_id']]);
-            $account = Database::one('SELECT email FROM users WHERE id=?', [$record['user_id']]);
-            if ($account) Database::run('DELETE FROM auth_login_attempts WHERE email_ref=?', [hash('sha256', strtolower($account['email']))]);
-            Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$record['user_id']]);
+            $row = Database::one("SELECT * FROM auth_tokens WHERE user_id=? AND purpose='reset_password' FOR UPDATE", [$user['id']]);
+            $usable = $row && !$row['used_at'] && strtotime($row['expires_at']) > time() && (int) $row['attempts'] < self::RESET_CODE_MAX_ATTEMPTS;
+            if (!$usable || !hash_equals($row['token_hash'], self::resetCodeHash($user['id'], $code))) {
+                $left = 0;
+                if ($usable) {
+                    $attempts = (int) $row['attempts'] + 1;
+                    $left = self::RESET_CODE_MAX_ATTEMPTS - $attempts;
+                    Database::run('UPDATE auth_tokens SET attempts=?, used_at=IF(?<=0,NOW(),NULL) WHERE id=?', [$attempts, $left, $row['id']]);
+                }
+                $pdo->commit();
+                RateLimit::record('reset_fail_ip', $ip, 3600);
+                $message = $left > 0 ? "Kode salah. Sisa {$left} percobaan." : $invalid;
+                Http::fail(422, $message, ['code' => $message]);
+            }
+            Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($password,PASSWORD_DEFAULT),$user['id']]);
+            Database::run('DELETE FROM auth_login_attempts WHERE email_ref=?', [hash('sha256', strtolower($user['email']))]);
+            Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$user['id']]);
             $pdo->commit();
         } catch (Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $error;
         }
-        return ['message' => 'Kata sandi berhasil diatur ulang. Silakan masuk kembali.'];
+        return ['message' => 'Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru.'];
     }
 
     public static function changePassword()

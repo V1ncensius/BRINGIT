@@ -56,13 +56,20 @@ export default function Login() {
     toast('Tautan verifikasi dikirim ulang ke email Anda.', 'info');
   };
 
+  const [sending, setSending] = useState(false);
   const sendReset = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(forgotEmail.trim())) return toast('Masukkan email yang valid.', 'error');
+    setSending(true);
     try {
-      const r = await authService.forgotPassword(forgotEmail);
+      const r = await authService.forgotPassword(forgotEmail.trim());
       toast(r.message, 'info');
       setForgot(false);
+      // Lanjut ke formulir kode 6 digit + kata sandi baru.
+      nav(`/reset-password?email=${encodeURIComponent(forgotEmail.trim())}`);
     } catch (err) {
       toast(err.message, 'error');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -137,11 +144,11 @@ export default function Login() {
         footer={
           <>
             <button className="btn-secondary" onClick={() => setForgot(false)}>Batal</button>
-            <button className="btn-primary" onClick={sendReset}>Kirim tautan</button>
+            <button className="btn-primary" onClick={sendReset} disabled={sending}>{sending ? 'Mengirim…' : 'Kirim kode'}</button>
           </>
         }
       >
-        <p className="mb-4 text-sm text-muted">Kami akan mengirim tautan atur ulang kata sandi ke email Anda.</p>
+        <p className="mb-4 text-sm text-muted">Kami akan mengirim kode 6 digit ke email Anda. Kode berlaku 15 menit.</p>
         <Input label="Email" type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
       </Modal>
     </>
