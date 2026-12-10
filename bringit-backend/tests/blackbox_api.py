@@ -165,6 +165,7 @@ if MYSQL:
 ip = f"10.5.{RUN % 250}.1"
 T = login("kapten@garudaunited.id", ip)
 T2 = login("kapten@northside.id", ip)
+garuda_id_q = sql("SELECT t.id FROM teams t JOIN users u ON u.id=t.user_id WHERE u.email='kapten@garudaunited.id'") or "0"
 s, me, _ = req("GET", "/teams/me", token=T, ip=ip)
 case("BB-20", "UC-03", "EP", "Melihat profil tim sendiri", "200 + data tim", s, s == 200 and me.get("team_name") == "Garuda United")
 prof = {k: me.get(k) for k in ["team_name", "city", "level", "venue", "schedule", "about", "players"]}
@@ -205,6 +206,22 @@ case("BB-32", "UC-04", "EP", "Setiap kandidat punya skor 0-100 dan alasan", "sco
 s, b, _ = req("GET", "/teams?city=Bandung&sport=Futsal&sort=elo_nearest", token=T, ip=ip)
 gaps = [abs(i["elo_gap"]) for i in b.get("items", [])]
 case("BB-33", "UC-04", "EP", "Urutkan ELO terdekat", "|selisih ELO| menaik", s, s == 200 and gaps == sorted(gaps))
+case("BB-95", "FR-28", "EP", "Kartu lawan memuat peluang menang ELO", "win_chance 0..100, ELO sama = 50", s,
+     all(0 <= i["win_chance"] <= 100 for i in items) and all(i["win_chance"] == 50 for i in items if i["elo_gap"] == 0))
+s, rec, _ = req("GET", "/teams/me/recommendations", token=T, ip=ip)
+ritems = rec.get("items", []) if isinstance(rec, dict) else []
+case("BB-96", "FR-28", "EP", "Rekomendasi aktif: maks. 3 tim, kota sama, skor >= 50, urut menurun", "200", s,
+     s == 200 and len(ritems) <= 3 and all(i["city"] == me.get("city") and i["ai"]["score"] >= 50 for i in ritems)
+     and [i["ai"]["probability"] for i in ritems] == sorted([i["ai"]["probability"] for i in ritems], reverse=True), f"{len(ritems)} tim")
+pending_ids = sql(f"SELECT IF(from_team_id={garuda_id_q}, to_team_id, from_team_id) FROM opponent_requests WHERE status='pending' AND {garuda_id_q} IN (from_team_id,to_team_id)").split()
+case("BB-97", "FR-28", "DT", "Rekomendasi tidak memuat tim dengan undangan menunggu", "tidak ada irisan", s,
+     not ({str(i["id"]) for i in ritems} & set(pending_ids)), f"pending={pending_ids}")
+if MYSQL:
+    before = sql(f"SELECT COUNT(*) FROM notifications n JOIN teams t ON t.user_id=n.user_id WHERE t.id={garuda_id_q} AND n.link='/tim/cari-lawan?dari=rekomendasi'")
+    req("GET", "/teams/me/recommendations", token=T, ip=ip)
+    after = sql(f"SELECT COUNT(*) FROM notifications n JOIN teams t ON t.user_id=n.user_id WHERE t.id={garuda_id_q} AND n.link='/tim/cari-lawan?dari=rekomendasi'")
+    case("BB-98", "FR-28", "ST", "Notifikasi rekomendasi maksimal sekali per 7 hari", "jumlah tetap setelah dibuka ulang", after,
+         before == after and (before == "1" or not ritems), f"{before} -> {after}")
 s, b, _ = req("GET", "/teams?city=Bandung&sport=Futsal&level=Mahir", token=T, ip=ip)
 case("BB-34", "UC-04", "EP", "Filter level Mahir", "hanya tim Mahir", s, s == 200 and all(i["level"] == "Mahir" for i in b.get("items", [])))
 s, b, _ = req("GET", "/teams?city=" + urllib.request.quote("' OR 1=1 -- ") + "&sport=Futsal", token=T, ip=ip)

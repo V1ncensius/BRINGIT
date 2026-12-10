@@ -88,6 +88,12 @@ check('WB-68', 'parseSchedule', '"2 minggu sekali" bukan hari Minggu', ['days' =
 check('WB-69', 'parseSchedule', 'nominal uang bukan jam', ['days' => [5, 6], 'slots' => []], $ps('Weekend, sewa 1.50 jt'));
 check('WB-70', 'parseSchedule', 'jam lewat tengah malam', ['days' => [5], 'slots' => [3]], $ps('Sabtu 22.00-01.00'));
 
+/* ---------- MatchmakingController::winChance (rumus ELO) ---------- */
+check('WB-71', 'winChance', 'ELO sama -> 50%', 50, MatchmakingController::winChance(1200, 1200));
+check('WB-72', 'winChance', 'unggul 400 poin -> 91%', 91, MatchmakingController::winChance(1400, 1000));
+check('WB-73', 'winChance', 'tertinggal 400 poin -> 9%', 9, MatchmakingController::winChance(1000, 1400));
+check('WB-74', 'winChance', 'simetris: A + B = 100', true, MatchmakingController::winChance(1310, 1185) + MatchmakingController::winChance(1185, 1310) === 100);
+
 /* ---------- MatchRecommender::predict ---------- */
 $ideal = ['elo_gap' => 0.3, 'level_diff' => 0, 'same_city' => 1, 'schedule_overlap' => 0.8, 'accept_rate' => 0.7, 'cancel_rate' => 0.0, 'violations' => 0, 'activity' => 0.4, 'played_before' => 0];
 $bad = ['elo_gap' => 2.5, 'level_diff' => 2, 'same_city' => 0, 'schedule_overlap' => 0.0, 'accept_rate' => 0.3, 'cancel_rate' => 0.4, 'violations' => 3, 'activity' => 0.0, 'played_before' => 0];

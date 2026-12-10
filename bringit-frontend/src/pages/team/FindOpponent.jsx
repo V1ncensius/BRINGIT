@@ -138,6 +138,12 @@ function ProposePanel({ team, sport, onSent }) {
             {Math.abs(team.elo_gap)} poin · {gap.text}
           </dd>
         </div>
+        {team.win_chance != null && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">Peluang menang timmu</dt>
+            <dd className="text-right text-zinc-100" title="Perkiraan dari rumus ELO; seri dihitung setengah menang">{team.win_chance}%</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Rekam jejak</dt>
           <dd className="text-right text-zinc-100">{team.wins} menang · {team.draws} seri · {team.losses} kalah</dd>
@@ -256,11 +262,12 @@ export default function FindOpponent() {
 
   useEffect(() => {
     if (team.data && !filter) {
-      const f = { city: team.data.city, sport: team.data.primary_sport_name, level: team.data.level };
+      // Dari kartu rekomendasi Beranda: ?lawan=<id>&level=<level> membuka tim itu langsung.
+      const f = { city: team.data.city, sport: team.data.primary_sport_name, level: params.get('level') || team.data.level };
       setDraft(f);
       setFilter(f);
     }
-  }, [team.data, filter]);
+  }, [team.data, filter, params]);
 
   const result = useAsync(() => (filter ? matchmakingService.searchTeams({ ...filter, sort }) : Promise.resolve(null)), [filter, sort]);
 
@@ -269,8 +276,11 @@ export default function FindOpponent() {
     setPicked(null);
   }, [filter, sort]);
   useEffect(() => {
-    if (result.data?.items?.length && !picked) setPicked(result.data.items[0]);
-  }, [result.data, picked]);
+    if (result.data?.items?.length && !picked) {
+      const wanted = Number(params.get('lawan'));
+      setPicked(result.data.items.find((t) => t.id === wanted) || result.data.items[0]);
+    }
+  }, [result.data, picked, params]);
 
   const pendingCount = useMemo(() => (incoming.data || []).filter((r) => r.status === 'pending').length, [incoming.data]);
 

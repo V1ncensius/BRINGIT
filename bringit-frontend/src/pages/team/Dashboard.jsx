@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, Search } from 'lucide-react';
+import { CalendarDays, Search, Sparkles } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import StatCard from '../../components/ui/StatCard';
 import Avatar from '../../components/ui/Avatar';
@@ -81,6 +81,50 @@ function NextMatch({ match, team, onConfirm, busy }) {
   );
 }
 
+/** FR-28 rekomendasi aktif: 3 lawan paling cocok di kota & cabang utama, dipilih model AI. */
+function RecommendedOpponents({ recs }) {
+  if (recs.loading) return <section className="card card-pad mt-6"><LoadingBlock rows={2} /></section>;
+  if (recs.error) return null;
+  const { items = [], sport = '', city = '' } = recs.data || {};
+  return (
+    <section className="card card-pad mt-6" aria-labelledby="rekomendasi-title">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="rekomendasi-title" className="card-title flex items-center gap-2"><Sparkles size={18} className="text-brand" /> Rekomendasi lawan minggu ini</h2>
+        <span className="text-[15px] text-muted">{sport} · {city}</span>
+      </div>
+      {!items.length ? (
+        <p className="py-4 text-[15px] text-muted">Belum ada tim yang cukup cocok saat ini. Lengkapi jadwal bermain di profil tim agar rekomendasi lebih tepat, atau cari lawan manual.</p>
+      ) : (
+        <ul className="grid gap-4 lg:grid-cols-3">
+          {items.map((c) => (
+            <li key={c.id} className="flex flex-col rounded-lg border border-ink-600 bg-ink-750 p-4">
+              <div className="flex items-center gap-3">
+                <Avatar initials={c.initials} src={c.logo} />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-white">{c.team_name}</p>
+                  <p className="text-[13px] text-muted">{c.level} · {c.wins} menang / {c.played} laga</p>
+                </div>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-md bg-ink-800 px-2 py-2">
+                  <dt className="text-[12px] text-muted">Kecocokan</dt>
+                  <dd className="text-lg font-bold text-white">{c.ai ? `${c.ai.score}%` : '—'}</dd>
+                </div>
+                <div className="rounded-md bg-ink-800 px-2 py-2">
+                  <dt className="text-[12px] text-muted">Peluang menang</dt>
+                  <dd className="text-lg font-bold text-white">{c.win_chance}%</dd>
+                </div>
+              </dl>
+              {c.ai?.reasons?.length > 0 && <p className="mt-3 text-[13px] text-zinc-300">{c.ai.reasons.slice(0, 2).join(' · ')}</p>}
+              <Link to={`/tim/cari-lawan?lawan=${c.id}&level=${encodeURIComponent(c.level)}`} className="btn-secondary btn-sm mt-4 self-start">Lihat & undang</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function TeamDashboard() {
   const { user } = useAuth();
   const toast = useToast();
@@ -90,6 +134,7 @@ export default function TeamDashboard() {
   const stats = useAsync(() => teamService.getStats(), []);
   const acts = useAsync(() => teamService.getActivities(), []);
   const matches = useAsync(() => matchService.list('active'), []);
+  const recs = useAsync(() => teamService.getRecommendations(), []);
 
   const upcoming = (matches.data || []).filter((m) => ['proposed', 'scheduled'].includes(m.status) && (m.proposal?.date || m.match_date) >= todayISO());
   const next = upcoming[0];
@@ -154,6 +199,8 @@ export default function TeamDashboard() {
           note={s && (s.is_premium ? `Dari ${s.total_teams} tim ${s.sport.toLowerCase()}` : 'Tersedia untuk tim Premium')}
         />
       </section>
+
+      <RecommendedOpponents recs={recs} />
 
       <section className="mt-6 grid gap-6 xl:grid-cols-[1fr_356px]">
         <div className="card card-pad">

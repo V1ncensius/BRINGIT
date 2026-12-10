@@ -257,6 +257,9 @@ on('POST', '/auth/login', ({ body }) => {
   return { token: `mock.${u.id}`, user: publicUser(u) };
 });
 
+/** Peluang menang (0-100) menurut rumus ELO, sama dengan MatchmakingController::winChance. */
+const winChance = (myElo, oppElo) => Math.round(100 / (1 + 10 ** ((oppElo - myElo) / 400)));
+
 /** Sama dengan AuthController::normalizePhone: 0812.. / +62 812.. / 62812.. dianggap nomor yang sama. */
 const normalizePhone = (value) => {
   const digits = String(value || '').replace(/\D+/g, '');
@@ -442,7 +445,7 @@ on('GET', '/teams', ({ user, query }) => {
   const past = new Set(D().matches.filter((m) => m.status === 'final' && (m.team_a_id === mine.id || m.team_b_id === mine.id)).map((m) => (m.team_a_id === mine.id ? m.team_b_id : m.team_a_id)));
   const cards = list.map((t) => {
     const elo = getElo(t.id, sid).rating;
-    return { ...teamCard(t, sid), elo_gap: elo - myElo, ai: aiPredict(aiFeatures(mine, t, myElo, elo, aiTeamStats(t.id, D()), past.has(t.id))) };
+    return { ...teamCard(t, sid), elo_gap: elo - myElo, win_chance: winChance(myElo, elo), ai: aiPredict(aiFeatures(mine, t, myElo, elo, aiTeamStats(t.id, D()), past.has(t.id))) };
   });
   const sort = query.sort || 'ai';
   const nearest = (a, b) => Math.abs(a.elo_gap) - Math.abs(b.elo_gap);
@@ -451,6 +454,27 @@ on('GET', '/teams', ({ user, query }) => {
   else if (sort === 'ai') cards.sort((a, b) => b.ai.probability - a.ai.probability || nearest(a, b));
   else cards.sort(nearest);
   return { items: cards, my_elo: myElo, my_sports: mine.sports.map(sportName), sort, ai_model: aiModelInfo() };
+});
+/** Cermin MatchmakingController::recommendations (backend). */
+on('GET', '/teams/me/recommendations', ({ user }) => {
+  const mine = myTeam(user);
+  const sid = mine.primary_sport;
+  const myElo = getElo(mine.id, sid).rating;
+  const busy = new Set([
+    ...D().opponentRequests.filter((r) => r.status === 'pending' && (r.from_team_id === mine.id || r.to_team_id === mine.id)).map((r) => (r.from_team_id === mine.id ? r.to_team_id : r.from_team_id)),
+    ...D().matches.filter((m) => ['proposed', 'scheduled', 'result_pending', 'disputed'].includes(m.status) && (m.team_a_id === mine.id || m.team_b_id === mine.id)).map((m) => (m.team_a_id === mine.id ? m.team_b_id : m.team_a_id)),
+  ]);
+  const past = new Set(D().matches.filter((m) => m.status === 'final' && (m.team_a_id === mine.id || m.team_b_id === mine.id)).map((m) => (m.team_a_id === mine.id ? m.team_b_id : m.team_a_id)));
+  const items = D().teams
+    .filter((t) => t.id !== mine.id && t.verified && t.sports.includes(sid) && t.city === mine.city && !busy.has(t.id))
+    .map((t) => {
+      const elo = getElo(t.id, sid).rating;
+      return { ...teamCard(t, sid), elo_gap: elo - myElo, win_chance: winChance(myElo, elo), ai: aiPredict(aiFeatures(mine, t, myElo, elo, aiTeamStats(t.id, D()), past.has(t.id))) };
+    })
+    .filter((c) => c.ai.score >= 50)
+    .sort((a, b) => b.ai.probability - a.ai.probability || Math.abs(a.elo_gap) - Math.abs(b.elo_gap))
+    .slice(0, 3);
+  return { items, sport: sportName(sid), city: mine.city, ai_model: aiModelInfo() };
 });
 on('GET', '/teams/:id', ({ params }) => {
   const t = teamById(Number(params.id)) || fail(404, 'Tim tidak ditemukan.');

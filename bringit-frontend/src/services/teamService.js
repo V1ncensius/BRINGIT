@@ -8,4 +8,6 @@ export const teamService = {
   uploadLogo: (dataUrl) => api.post('/teams/me/logo', { logo: dataUrl }),
   getStats: (sport) => api.get('/teams/me/stats', { sport }),
   getActivities: () => api.get('/teams/me/activities'),
+  /** Rekomendasi aktif: 3 lawan paling cocok di kota & cabang utama (FR-28). */
+  getRecommendations: () => api.get('/teams/me/recommendations'),
 };

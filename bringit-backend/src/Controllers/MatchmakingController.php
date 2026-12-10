@@ -14,29 +14,8 @@ class MatchmakingController
             return ['items' => [], 'my_elo' => P::elo($mine['id'], $sid), 'my_sports' => array_map([P::class, 'sportName'], P::teamSports($mine['id'])), 'sport_inactive' => true];
         }
         $myElo = P::elo($mine['id'], $sid);
-
-        $ids = array_column(Database::all('SELECT team_id FROM team_sports WHERE sport_category_id = ?', [$sid]), 'team_id');
-        $list = [];
-        if ($ids) {
-            $ph = implode(',', array_fill(0, count($ids), '?'));
-            $params = $ids;
-            $sql = "SELECT * FROM teams WHERE id IN ($ph) AND id <> ? AND verified = 1 AND moderation_hidden = 0";
-            $params[] = $mine['id'];
-            if (!empty($q['city'])) { $sql .= ' AND city = ?'; $params[] = $q['city']; }
-            if (!empty($q['level'])) { $sql .= ' AND level = ?'; $params[] = $q['level']; }
-            $list = Database::all($sql, $params);
-        }
-        // FR-28: skor kecocokan AI untuk tiap kandidat (null bila model tidak tersedia).
         $model = MatchRecommender::info();
-        $stats = $model ? MatchRecommender::teamStats(array_column($list, 'id')) : [];
-        $past = $model ? MatchRecommender::pastOpponents($mine['id']) : [];
-        $cards = [];
-        foreach ($list as $t) {
-            $card = P::teamCard($t, $sid);
-            $card['elo_gap'] = $card['elo'] - $myElo;
-            $card['ai'] = $model ? MatchRecommender::predict(MatchRecommender::features($mine, $t, $myElo, $card['elo'], $stats[(int) $t['id']] ?? [], isset($past[(int) $t['id']]))) : null;
-            $cards[] = $card;
-        }
+        $cards = self::scoredCards($mine, $sid, $myElo, $q['city'] ?? null, $q['level'] ?? null);
         $sort = $q['sort'] ?? ($model ? 'ai' : 'elo_nearest');
         if ($sort === 'ai' && !$model) $sort = 'elo_nearest';
         $nearest = function ($a, $b) { return abs($a['elo_gap']) <=> abs($b['elo_gap']); };
@@ -52,6 +31,79 @@ class MatchmakingController
             'sort' => $sort,
             'ai_model' => $model,
         ];
+    }
+
+    /** Peluang menang tim sendiri (0-100) menurut rumus ELO: 1 / (1 + 10^((ELO lawan - ELO sendiri) / 400)). */
+    public static function winChance($myElo, $oppElo)
+    {
+        return (int) round(100 / (1 + pow(10, ((int) $oppElo - (int) $myElo) / 400)));
+    }
+
+    /** Kandidat lawan satu cabang beserta selisih ELO, peluang menang, dan skor AI (FR-28). */
+    private static function scoredCards($mine, $sid, $myElo, $city = null, $level = null)
+    {
+        $ids = array_column(Database::all('SELECT team_id FROM team_sports WHERE sport_category_id = ?', [$sid]), 'team_id');
+        $list = [];
+        if ($ids) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $params = $ids;
+            $sql = "SELECT * FROM teams WHERE id IN ($ph) AND id <> ? AND verified = 1 AND moderation_hidden = 0";
+            $params[] = $mine['id'];
+            if (!empty($city)) { $sql .= ' AND city = ?'; $params[] = $city; }
+            if (!empty($level)) { $sql .= ' AND level = ?'; $params[] = $level; }
+            $list = Database::all($sql, $params);
+        }
+        $model = MatchRecommender::info();
+        $stats = $model ? MatchRecommender::teamStats(array_column($list, 'id')) : [];
+        $past = $model ? MatchRecommender::pastOpponents($mine['id']) : [];
+        $cards = [];
+        foreach ($list as $t) {
+            $card = P::teamCard($t, $sid);
+            $card['elo_gap'] = $card['elo'] - $myElo;
+            $card['win_chance'] = self::winChance($myElo, $card['elo']);
+            $card['ai'] = $model ? MatchRecommender::predict(MatchRecommender::features($mine, $t, $myElo, $card['elo'], $stats[(int) $t['id']] ?? [], isset($past[(int) $t['id']]))) : null;
+            $cards[] = $card;
+        }
+        return $cards;
+    }
+
+    /** Skor minimal agar tim masuk rekomendasi aktif. */
+    const RECOMMEND_MIN_SCORE = 50;
+    const RECOMMEND_LINK = '/tim/cari-lawan?dari=rekomendasi';
+
+    /**
+     * Rekomendasi aktif: 3 lawan paling cocok di kota dan cabang utama tim, tanpa tim yang sedang
+     * punya undangan menunggu atau pertandingan berjalan dengan tim ini. Sekali per 7 hari
+     * rekomendasi juga dikirim sebagai notifikasi (tanpa cron: dibuat saat Beranda dibuka).
+     */
+    public static function recommendations()
+    {
+        Auth::require();
+        $mine = Auth::team();
+        $sid = (int) $mine['primary_sport_id'];
+        $empty = ['items' => [], 'sport' => P::sportName($sid), 'city' => $mine['city'], 'ai_model' => MatchRecommender::info()];
+        if (!(int) $mine['verified'] || !P::sportActive($sid)) return $empty;
+        $myElo = P::elo($mine['id'], $sid);
+        $busy = array_fill_keys(array_map('intval', array_column(Database::all(
+            "SELECT IF(from_team_id = ?, to_team_id, from_team_id) t FROM opponent_requests WHERE status = 'pending' AND (from_team_id = ? OR to_team_id = ?)
+             UNION SELECT IF(team_a_id = ?, team_b_id, team_a_id) t FROM matches WHERE status IN ('proposed','scheduled','result_pending','disputed') AND (team_a_id = ? OR team_b_id = ?)",
+            array_fill(0, 6, $mine['id'])
+        ), 't')), true);
+        $cards = array_values(array_filter(self::scoredCards($mine, $sid, $myElo, $mine['city']), function ($c) use ($busy) {
+            return !isset($busy[(int) $c['id']]) && (!$c['ai'] || $c['ai']['score'] >= self::RECOMMEND_MIN_SCORE);
+        }));
+        usort($cards, function ($a, $b) {
+            return (($b['ai']['probability'] ?? 0) <=> ($a['ai']['probability'] ?? 0)) ?: (abs($a['elo_gap']) <=> abs($b['elo_gap']));
+        });
+        $picks = array_slice($cards, 0, 3);
+        if ($picks) {
+            $recent = Database::one('SELECT id FROM notifications WHERE user_id = ? AND link = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) LIMIT 1', [Auth::$user['id'], self::RECOMMEND_LINK]);
+            if (!$recent) {
+                $names = implode(', ', array_column($picks, 'team_name'));
+                Notifier::toUser(Auth::$user['id'], 'Rekomendasi lawan minggu ini: ' . $names . '. Lihat skor kecocokan dan kirim undangan.', self::RECOMMEND_LINK);
+            }
+        }
+        return array_merge($empty, ['items' => $picks]);
     }
 
     public static function detail($params)

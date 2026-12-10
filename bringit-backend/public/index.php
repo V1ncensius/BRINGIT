@@ -115,6 +115,7 @@ $router->on('GET', '/api/teams/:id/logo', function ($p) { return TeamController:
 $router->on('PUT', '/api/users/me', function () { return TeamController::updateAccount(); });
 $router->on('GET', '/api/teams/me/stats', function () { return TeamController::stats(); });
 $router->on('GET', '/api/teams/me/activities', function () { return TeamController::activities(); });
+$router->on('GET', '/api/teams/me/recommendations', function () { return MatchmakingController::recommendations(); });
 
 // --- Matchmaking (UC-04) ---
 $router->on('GET', '/api/teams', function () { return MatchmakingController::search(); });
