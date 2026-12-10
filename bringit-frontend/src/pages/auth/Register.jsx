@@ -16,7 +16,8 @@ const ROLES = [
   { value: 'photographer', label: 'Fotografer', desc: 'Abadikan laga', icon: Camera, cta: 'Daftar sebagai fotografer' },
 ];
 
-const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+// 8-72 karakter: bcrypt di backend mengabaikan byte setelah ke-72.
+const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
 
 /** UC-01 (tim), UC-12 (wasit), UC-15 (fotografer). Mode progress30: hanya peran Tim. */
 export default function Register() {
@@ -38,7 +39,7 @@ export default function Register() {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Format email tidak valid.';
     if (role === 'team' && !form.phone.trim()) e.phone = 'Nomor HP/WhatsApp wajib diisi.';
     else if (form.phone && !/^\+?[0-9][0-9\s-]{7,15}$/.test(form.phone.trim())) e.phone = 'Nomor HP tidak valid.';
-    if (!PASSWORD_RULE.test(form.password)) e.password = 'Minimal 8 karakter, termasuk huruf dan angka.';
+    if (!PASSWORD_RULE.test(form.password)) e.password = 'Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka.';
     if (form.confirm !== form.password) e.confirm = 'Konfirmasi kata sandi tidak sama.';
     if (!form.agree) e.agree = 'Anda perlu menyetujui ketentuan layanan.';
     return e;
@@ -125,7 +126,7 @@ export default function Register() {
           <Input label="Kata sandi" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
           <Input label="Konfirmasi kata sandi" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
         </div>
-        {!errors.password && <p className="hint">Minimal 8 karakter, termasuk huruf dan angka.</p>}
+        {!errors.password && <p className="hint">Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka.</p>}
 
         <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-sm text-zinc-300">
           <span className="relative mt-px grid h-5 w-5 shrink-0 place-items-center">

@@ -299,6 +299,9 @@ Tn = login("kapten@northside.id", ip)
 premium_n = sql("SELECT COUNT(*) FROM subscriptions s JOIN teams t ON t.id=s.team_id JOIN users u ON u.id=t.user_id WHERE u.email='kapten@northside.id' AND s.status='active' AND s.end_date>=CURDATE()")
 s, b, _ = req("GET", "/elo/me", token=Tn, ip=ip)
 case("BB-59", "UC-07", "DT", "Tim non-premium membuka ELO", "403", s, s == 403 if premium_n in ("0", "") else s == 200, f"premium={premium_n}")
+# Prasyarat: seed demo hanya membuat transaksi premium, belum langganan aktif -> siapkan langsung di database uji.
+sql("INSERT INTO subscriptions (team_id, plan_id, start_date, end_date, status) SELECT t.id, 1, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 30 DAY), 'active' "
+    "FROM teams t JOIN users u ON u.id=t.user_id WHERE u.email='demo.tim.a@bringit.test' AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.team_id=t.id AND s.status='active')")
 Ta = login("demo.tim.a@bringit.test", ip)
 s, b, _ = req("GET", "/elo/me", token=Ta, ip=ip)
 case("BB-60", "UC-07", "DT", "Tim premium (Demo United) membuka ELO", "200 + rating", s, s == 200 and "rating" in b)
@@ -306,6 +309,8 @@ case("BB-60", "UC-07", "DT", "Tim premium (Demo United) membuka ELO", "200 + rat
 # ------------------------------------------------------------------ UC-09/10 Jasa
 s, b, _ = req("GET", "/providers", token=T, ip=ip)
 case("BB-61", "UC-09", "EP", "Daftar wasit/fotografer terverifikasi", "200, semua verified", s, s == 200 and isinstance(b, list))
+# Prasyarat: penyedia harus terverifikasi agar validasi match_id tercapai (penyedia pending -> 404).
+sql("UPDATE provider_profiles p JOIN users u ON u.id=p.user_id SET p.verification_status='verified', u.status='verified' WHERE p.id=1")
 s, b, _ = req("POST", "/bookings", {"provider_id": 1, "date": future, "time": "19:00", "location": "GOR Uji"}, token=T, ip=ip)
 case("BB-62", "UC-09", "DT", "Pesan jasa tanpa memilih pertandingan", "422 errors.match_id", s, s == 422)
 s, b, _ = req("POST", "/reviews", {"booking_code": "TIDAK-ADA", "rating": 5}, token=T, ip=ip)

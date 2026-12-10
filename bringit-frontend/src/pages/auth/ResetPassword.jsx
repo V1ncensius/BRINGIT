@@ -26,7 +26,7 @@ export default function ResetPassword() {
     const errs = {};
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errs.email = 'Masukkan email yang valid.';
     if (!/^\d{6}$/.test(form.code)) errs.code = 'Masukkan 6 angka dari email.';
-    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(form.password)) errs.password = 'Minimal 8 karakter, termasuk huruf dan angka.';
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(form.password)) errs.password = 'Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka.';
     if (form.password !== form.confirm) errs.confirm = 'Konfirmasi kata sandi tidak sama.';
     setErrors(errs);
     setMessage('');
@@ -78,13 +78,12 @@ export default function ResetPassword() {
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="123456"
-              maxLength={6}
               value={form.code}
               onChange={set('code')}
               error={errors.code}
               className="tracking-[0.4em]"
             />
-            <Input label="Kata sandi baru" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} hint="Minimal 8 karakter, termasuk huruf dan angka." />
+            <Input label="Kata sandi baru" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} hint="Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka." />
             <Input label="Ulangi kata sandi baru" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
             {message && !errors.code && <p role="alert" className="text-sm text-danger">{message}</p>}
             <Button type="submit" loading={busy} className="w-full">Simpan kata sandi</Button>

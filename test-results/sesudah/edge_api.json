@@ -1,0 +1,2518 @@
+{
+  "results": [
+    {
+      "id": "EA-PRO-01",
+      "group": "Protokol HTTP",
+      "scenario": "Body bukan JSON ('halo') ke /auth/login",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-02",
+      "group": "Protokol HTTP",
+      "scenario": "Body JSON terpotong ('{\"email\":')",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-03",
+      "group": "Protokol HTTP",
+      "scenario": "Body JSON berupa array []",
+      "expected": "400/422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-04",
+      "group": "Protokol HTTP",
+      "scenario": "Body JSON berupa string",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-05",
+      "group": "Protokol HTTP",
+      "scenario": "Body JSON berupa angka",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-06",
+      "group": "Protokol HTTP",
+      "scenario": "Body JSON null",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-07",
+      "group": "Protokol HTTP",
+      "scenario": "Body kosong ke endpoint POST",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-08",
+      "group": "Protokol HTTP",
+      "scenario": "JSON bersarang 2.000 tingkat",
+      "expected": "4xx, bukan 500",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-09",
+      "group": "Protokol HTTP",
+      "scenario": "Body 3 MB (string panjang di email)",
+      "expected": "4xx",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-10",
+      "group": "Protokol HTTP",
+      "scenario": "BOM UTF-8 di depan JSON",
+      "expected": "4xx",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-11",
+      "group": "Protokol HTTP",
+      "scenario": "Byte UTF-8 tidak valid di JSON",
+      "expected": "400",
+      "actual": "400",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-12",
+      "group": "Protokol HTTP",
+      "scenario": "Rute tidak dikenal",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-13",
+      "group": "Protokol HTTP",
+      "scenario": "Method salah (DELETE /auth/login)",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-14",
+      "group": "Protokol HTTP",
+      "scenario": "Method tak lazim (PATCH /health)",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-15",
+      "group": "Protokol HTTP",
+      "scenario": "Preflight OPTIONS",
+      "expected": "204",
+      "actual": "204",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-16",
+      "group": "Protokol HTTP",
+      "scenario": "Garis miring di akhir (/health/)",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-17",
+      "group": "Protokol HTTP",
+      "scenario": "Path traversal (/../config.php)",
+      "expected": "401/404",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-18",
+      "group": "Protokol HTTP",
+      "scenario": "Path dengan karakter unicode (di-encode)",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-19",
+      "group": "Protokol HTTP",
+      "scenario": "Content-Type text/plain berisi JSON valid",
+      "expected": "401 (tetap diproses)",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-PRO-20",
+      "group": "Protokol HTTP",
+      "scenario": "Header keamanan lengkap di respons",
+      "expected": "nosniff, DENY, CSP, no-store, tanpa X-Powered-By",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-01",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: tanpa token",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-02",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: string acak",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-03",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: dua bagian",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-04",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: empat bagian",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-05",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: alg none",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-06",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: payload diubah (sub=1)",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-07",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: signature dibalik",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-08",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: kedaluwarsa (exp lampau)",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-09",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: token 10.000 karakter",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-10",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: karakter non-ASCII",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-11",
+      "group": "Token & autentikasi",
+      "scenario": "Token tidak sah: spasi saja",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-12",
+      "group": "Token & autentikasi",
+      "scenario": "Skema 'bearer' huruf kecil",
+      "expected": "200 atau 401 (bukan 5xx)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-13",
+      "group": "Token & autentikasi",
+      "scenario": "Skema Basic, bukan Bearer",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-14",
+      "group": "Token & autentikasi",
+      "scenario": "Token lama dipakai setelah ganti kata sandi",
+      "expected": "ganti 200, token lama 401",
+      "actual": "200/401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-15",
+      "group": "Token & autentikasi",
+      "scenario": "Login email huruf besar + spasi di tepi",
+      "expected": "200 (dinormalisasi)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-16",
+      "group": "Token & autentikasi",
+      "scenario": "Kata sandi dengan spasi tambahan di akhir",
+      "expected": "401 (sandi tidak dipangkas)",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-17",
+      "group": "Token & autentikasi",
+      "scenario": "Injeksi SQL di email & sandi login",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-18",
+      "group": "Token & autentikasi",
+      "scenario": "Email login berupa array",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-19",
+      "group": "Token & autentikasi",
+      "scenario": "Sandi berupa objek (gaya NoSQL injection)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-AUT-20",
+      "group": "Token & autentikasi",
+      "scenario": "Sandi 83 karakter (bcrypt hanya membaca 72 byte pertama)",
+      "expected": "daftar ditolak 422 'maksimal 72'; login dengan 72 karakter pertama 401",
+      "actual": "daftar 422, login 401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-01",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/summary",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-02",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/verifications",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-03",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/privacy-requests",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-04",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/reports",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-05",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/disputes",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-06",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/plans",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-07",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/ml-model",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-08",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka /admin/transactions",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-09",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/summary",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-10",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/verifications",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-11",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/privacy-requests",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-12",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/reports",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-13",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/disputes",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-14",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/plans",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-15",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/ml-model",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-16",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka /admin/transactions",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-17",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /teams/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-18",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /teams/me/stats",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-19",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /teams/me/activities",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-20",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /teams/me/recommendations",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-21",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /teams",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-22",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /opponent-requests",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-23",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /matches",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-24",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /elo/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-25",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /bookings/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-26",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint tim /subscriptions/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-27",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /teams/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-28",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /teams/me/stats",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-29",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /teams/me/activities",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-30",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /teams/me/recommendations",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-31",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /teams",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-32",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /opponent-requests",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-33",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /matches",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-34",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /elo/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-35",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /bookings/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-36",
+      "group": "Hak akses",
+      "scenario": "Peran wasit membuka endpoint tim /subscriptions/me",
+      "expected": "403/404 (bukan 200/5xx)",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-37",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka endpoint penyedia /provider/me",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-38",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka endpoint penyedia /provider/summary",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-39",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka endpoint penyedia /provider/bookings",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-40",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka endpoint penyedia /provider/slots",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-41",
+      "group": "Hak akses",
+      "scenario": "Peran tim membuka endpoint penyedia /provider/earnings",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-42",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint penyedia /provider/me",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-43",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint penyedia /provider/summary",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-44",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint penyedia /provider/bookings",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-45",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint penyedia /provider/slots",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-46",
+      "group": "Hak akses",
+      "scenario": "Peran admin membuka endpoint penyedia /provider/earnings",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-47",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/summary",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-48",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/verifications",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-49",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/privacy-requests",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-50",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/reports",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-51",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/disputes",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-52",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/plans",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-53",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/ml-model",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-54",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /admin/transactions",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-55",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /teams/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-56",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /teams/me/stats",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-57",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /teams/me/activities",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-58",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /teams/me/recommendations",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-59",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /teams",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-60",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /opponent-requests",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-61",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /matches",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-62",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /elo/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-63",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /bookings/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-64",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /subscriptions/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-65",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /provider/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-66",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /provider/summary",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-67",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /provider/bookings",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-68",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /provider/slots",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-69",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /provider/earnings",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-70",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /notifications",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-71",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /privacy/requests",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-72",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /privacy/export",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-73",
+      "group": "Hak akses",
+      "scenario": "Tanpa login membuka /auth/me",
+      "expected": "401",
+      "actual": "401",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-74",
+      "group": "Hak akses",
+      "scenario": "Tim mencoba menonaktifkan cabang (aksi admin)",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-75",
+      "group": "Hak akses",
+      "scenario": "Tim mencoba mengubah komisi (aksi admin)",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-76",
+      "group": "Hak akses",
+      "scenario": "Membuka detail pertandingan tim lain (IDOR)",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-ROL-77",
+      "group": "Hak akses",
+      "scenario": "Membatalkan pertandingan tim lain (IDOR)",
+      "expected": "403/404",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-001",
+      "group": "Logika bisnis",
+      "scenario": "Daftar dengan email terdaftar beda huruf besar/kecil",
+      "expected": "409 errors.email",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-002",
+      "group": "Logika bisnis",
+      "scenario": "Daftar dengan email terdaftar + spasi di tepi",
+      "expected": "409",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-003",
+      "group": "Logika bisnis",
+      "scenario": "Daftar dengan nomor HP milik akun lain (format +62 + spasi)",
+      "expected": "409 errors.phone",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-004",
+      "group": "Logika bisnis",
+      "scenario": "Daftar dengan nomor HP milik akun lain (format 62 + strip)",
+      "expected": "409 errors.phone",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-005",
+      "group": "Logika bisnis",
+      "scenario": "Email DAN nomor HP sama-sama terdaftar",
+      "expected": "409, kedua kolom ditandai",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-006",
+      "group": "Logika bisnis",
+      "scenario": "Nama 100 karakter (batas tepat)",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-007",
+      "group": "Logika bisnis",
+      "scenario": "Nama 101 karakter (batas +1)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-008",
+      "group": "Logika bisnis",
+      "scenario": "Nama tim 100 karakter",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-009",
+      "group": "Logika bisnis",
+      "scenario": "Nama tim 101 karakter",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-010",
+      "group": "Logika bisnis",
+      "scenario": "Nama berisi emoji dan aksara non-Latin",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-011",
+      "group": "Logika bisnis",
+      "scenario": "Nama hanya spasi",
+      "expected": "422 errors.name",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-012",
+      "group": "Logika bisnis",
+      "scenario": "Email tanpa domain tingkat atas (a@b)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-013",
+      "group": "Logika bisnis",
+      "scenario": "Email 148 karakter (< batas 150)",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-014",
+      "group": "Logika bisnis",
+      "scenario": "Email 151 karakter (> batas 150)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-015",
+      "group": "Logika bisnis",
+      "scenario": "Bagian lokal email 65 karakter (> batas RFC 64)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-016",
+      "group": "Logika bisnis",
+      "scenario": "Email dengan tanda plus",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-017",
+      "group": "Logika bisnis",
+      "scenario": "Kata sandi tepat 8 karakter",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-018",
+      "group": "Logika bisnis",
+      "scenario": "Kata sandi huruf & angka lebar penuh (unicode)",
+      "expected": "422 (bukan huruf/angka ASCII)",
+      "actual": "422 · ditolak",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-019",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP 9 digit (batas bawah): 081234567",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-020",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP 8 digit: 08123456",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-021",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP 16 digit (> batas E.164 15 digit): +6281234567890123",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-022",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP dengan strip: 0812-3456-78",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-023",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP angka lebar penuh: ０８１２３４５６７８９",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-024",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP hanya '+': +",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-025",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP berisi teks: 0812 3456 7890 ext 1",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-026",
+      "group": "Logika bisnis",
+      "scenario": "Nomor HP tanda kurung: +62 (812) 3456",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-027",
+      "group": "Logika bisnis",
+      "scenario": "Peran 'Team' (huruf besar)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-028",
+      "group": "Logika bisnis",
+      "scenario": "Mendaftar sebagai admin",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-029",
+      "group": "Logika bisnis",
+      "scenario": "Kota berisi tag HTML",
+      "expected": "200 atau 422 (disimpan sebagai teks)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-030",
+      "group": "Logika bisnis",
+      "scenario": "Fotografer tanpa nomor HP",
+      "expected": "200 (opsional)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-031",
+      "group": "Logika bisnis",
+      "scenario": "Wasit tanpa nama tim",
+      "expected": "200 (nama tim hanya untuk peran tim)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-032",
+      "group": "Logika bisnis",
+      "scenario": "Lupa sandi dengan email huruf besar",
+      "expected": "200 pesan generik",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-033",
+      "group": "Logika bisnis",
+      "scenario": "Lupa sandi email tidak valid",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-034",
+      "group": "Logika bisnis",
+      "scenario": "Kode reset dikirim sebagai angka JSON (bukan string)",
+      "expected": "422 errors.code",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-035",
+      "group": "Logika bisnis",
+      "scenario": "Kode reset angka lebar penuh",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-036",
+      "group": "Logika bisnis",
+      "scenario": "Kode reset 7 digit",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-037",
+      "group": "Logika bisnis",
+      "scenario": "Pesan gagal reset tidak membedakan email terdaftar/tidak",
+      "expected": "pesan sama",
+      "actual": "422/422 · akun dengan kode aktif menyebut sisa percobaan",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-038",
+      "group": "Logika bisnis",
+      "scenario": "Kode reset benar tetapi sudah lewat 15 menit",
+      "expected": "422 kedaluwarsa",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-039",
+      "group": "Logika bisnis",
+      "scenario": "Kode benar + sandi baru tidak memenuhi syarat",
+      "expected": "422 errors.password, kode tidak hangus",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-040",
+      "group": "Logika bisnis",
+      "scenario": "Kode benar dengan spasi di dalam (' 135 790 ')",
+      "expected": "200 (spasi diabaikan)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-041",
+      "group": "Logika bisnis",
+      "scenario": "Permintaan kode ke-4 dalam 1 jam untuk satu akun",
+      "expected": "tidak membuat kode baru (maks. 3/jam)",
+      "actual": "3->3",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-042",
+      "group": "Logika bisnis",
+      "scenario": "Ubah akun memakai nomor HP tim lain",
+      "expected": "409 errors.phone",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-043",
+      "group": "Logika bisnis",
+      "scenario": "Simpan ulang akun dengan nomor HP sendiri",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-044",
+      "group": "Logika bisnis",
+      "scenario": "Ubah email ke email akun lain (huruf besar)",
+      "expected": "409",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-045",
+      "group": "Logika bisnis",
+      "scenario": "Jumlah pemain negatif (-1)",
+      "expected": "200 (dinormalisasi) atau 422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-046",
+      "group": "Logika bisnis",
+      "scenario": "Jumlah pemain nol (0)",
+      "expected": "200 (dinormalisasi) atau 422",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-047",
+      "group": "Logika bisnis",
+      "scenario": "Jumlah pemain satu miliar (1000000000)",
+      "expected": "200 (dinormalisasi) atau 422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-048",
+      "group": "Logika bisnis",
+      "scenario": "Jumlah pemain string angka (12)",
+      "expected": "200 (dinormalisasi) atau 422",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-049",
+      "group": "Logika bisnis",
+      "scenario": "Jumlah pemain pecahan (1.5)",
+      "expected": "200 (dinormalisasi) atau 422",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-050",
+      "group": "Logika bisnis",
+      "scenario": "Level di luar Pemula/Menengah/Mahir",
+      "expected": "422, atau 200 dengan level lama dipertahankan",
+      "actual": "200, level=Menengah",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-051",
+      "group": "Logika bisnis",
+      "scenario": "Cabang olahraga tidak dikenal",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-052",
+      "group": "Logika bisnis",
+      "scenario": "Cabang yang sama diulang 50x",
+      "expected": "200 (duplikat diabaikan) atau 422",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-053",
+      "group": "Logika bisnis",
+      "scenario": "Jadwal 5.000 karakter",
+      "expected": "422 atau 200 (dipotong), bukan 500",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-054",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: SVG berisi script",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-055",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: bukan base64",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-056",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: data URL kosong",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-057",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: GIF",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-058",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: string biasa",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-059",
+      "group": "Logika bisnis",
+      "scenario": "Unggah logo: PNG 5 MB",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-060",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: tanggal 30 Februari",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-061",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: format tanggal DD-MM-YYYY",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-062",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: jam 24.00",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-063",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: jam 19:00 (titik dua)",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-064",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: jam 7.5",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-065",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: durasi 0",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-066",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: durasi 481",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-067",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: durasi '60' (string)",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-068",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: durasi 60.5",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-069",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: lokasi 3 karakter",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-070",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: lokasi spasi",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-071",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: tanggal kemarin",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-072",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: tanggal 400 hari lagi",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-073",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: ke diri sendiri",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-074",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: ke tim tidak ada",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-075",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: ke id negatif",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-076",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: ke id string",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-077",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: cabang tidak dimiliki lawan",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-078",
+      "group": "Logika bisnis",
+      "scenario": "Kirim undangan: catatan 5.000 karakter",
+      "expected": "200/409/422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-079",
+      "group": "Logika bisnis",
+      "scenario": "Tim belum diverifikasi admin mengirim undangan",
+      "expected": "403 TEAM_UNVERIFIED",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-080",
+      "group": "Logika bisnis",
+      "scenario": "Undangan hari ini jam 00.00 (sudah lewat)",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-081",
+      "group": "Logika bisnis",
+      "scenario": "Undangan ganda ke tim yang sama",
+      "expected": "kedua 409",
+      "actual": "200/409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-082",
+      "group": "Logika bisnis",
+      "scenario": "Lawan mengirim balik saat undangan masih menunggu",
+      "expected": "409",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-083",
+      "group": "Logika bisnis",
+      "scenario": "Pengirim mencoba menerima undangannya sendiri",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-084",
+      "group": "Logika bisnis",
+      "scenario": "Aksi undangan tidak dikenal",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-085",
+      "group": "Logika bisnis",
+      "scenario": "Penerima mencoba 'membatalkan' (aksi milik pengirim)",
+      "expected": "403",
+      "actual": "403",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-086",
+      "group": "Logika bisnis",
+      "scenario": "Menerima undangan yang sudah ditolak",
+      "expected": "409",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-087",
+      "group": "Logika bisnis",
+      "scenario": "Undangan ke-21 dalam 24 jam (batas 20)",
+      "expected": "ke-21 = 429, sebelumnya 200",
+      "actual": "429 · 20 diterima",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-088",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: skor negatif",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-089",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: skor pecahan",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-090",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: skor string 'tiga'",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-091",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: skor sangat besar",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-092",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: skor null",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-093",
+      "group": "Logika bisnis",
+      "scenario": "Input hasil: tanpa skor lawan",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-094",
+      "group": "Logika bisnis",
+      "scenario": "Tim penginput mengonfirmasi hasilnya sendiri",
+      "expected": "200 tetapi belum final (butuh konfirmasi lawan)",
+      "actual": "200, status=result_pending",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-095",
+      "group": "Logika bisnis",
+      "scenario": "Revisi skor saat menunggu konfirmasi",
+      "expected": "200 dan konfirmasi sebelumnya direset",
+      "actual": "200, konfirmasi=00",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-096",
+      "group": "Logika bisnis",
+      "scenario": "Sengketa hasil tanpa alasan",
+      "expected": "422 atau 403",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-097",
+      "group": "Logika bisnis",
+      "scenario": "Laporan: target_type tidak dikenal",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-098",
+      "group": "Logika bisnis",
+      "scenario": "Laporan: judul kosong",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-099",
+      "group": "Logika bisnis",
+      "scenario": "Laporan: alasan 10.000 karakter",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-100",
+      "group": "Logika bisnis",
+      "scenario": "Laporan: target_id negatif",
+      "expected": "4xx",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-101",
+      "group": "Logika bisnis",
+      "scenario": "Tandai notifikasi yang tidak ada",
+      "expected": "404 atau 200 tanpa efek",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-102",
+      "group": "Logika bisnis",
+      "scenario": "Tandai semua notifikasi dibaca (berulang aman)",
+      "expected": "200",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-103",
+      "group": "Logika bisnis",
+      "scenario": "Cari lawan cabang tidak dikenal",
+      "expected": "200 (kembali ke cabang utama) atau 422",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-104",
+      "group": "Logika bisnis",
+      "scenario": "Urutan tidak dikenal",
+      "expected": "200 (default)",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-105",
+      "group": "Logika bisnis",
+      "scenario": "Filter kota 3.000 karakter",
+      "expected": "200 hasil kosong",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-106",
+      "group": "Logika bisnis",
+      "scenario": "Injeksi SQL di filter kota",
+      "expected": "200 hasil kosong",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-107",
+      "group": "Logika bisnis",
+      "scenario": "Rekomendasi untuk tim belum terverifikasi",
+      "expected": "200 daftar kosong",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-108",
+      "group": "Logika bisnis",
+      "scenario": "Rekomendasi saat cabang utama dinonaktifkan admin",
+      "expected": "200 daftar kosong",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-109",
+      "group": "Logika bisnis",
+      "scenario": "Cari lawan saat jadwal tim sendiri kosong",
+      "expected": "200, skor AI tetap terhitung",
+      "actual": "200",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-110",
+      "group": "Logika bisnis",
+      "scenario": "ELO ekstrem 3000: peluang menang & skor tetap dalam 0..100",
+      "expected": "0..100",
+      "actual": "200 · peluang menang 100..100",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-111",
+      "group": "Logika bisnis",
+      "scenario": "Admin menambah cabang dengan nama kosong",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-112",
+      "group": "Logika bisnis",
+      "scenario": "Admin menambah cabang yang sudah ada",
+      "expected": "409/422",
+      "actual": "409",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-113",
+      "group": "Logika bisnis",
+      "scenario": "Admin mengisi komisi 150% dan biaya negatif",
+      "expected": "422",
+      "actual": "422",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-114",
+      "group": "Logika bisnis",
+      "scenario": "Admin mengubah paket yang tidak ada",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-BIZ-115",
+      "group": "Logika bisnis",
+      "scenario": "Admin memverifikasi pengguna yang tidak ada",
+      "expected": "404",
+      "actual": "404",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-01",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/register: 126 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "126/126 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-02",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/login: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-03",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/verify-email: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-04",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/forgot-password: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-05",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/resend-verification: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-06",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/reset-password: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-07",
+      "group": "Fuzzing body",
+      "scenario": "POST /auth/change-password: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-08",
+      "group": "Fuzzing body",
+      "scenario": "POST /privacy/requests: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-09",
+      "group": "Fuzzing body",
+      "scenario": "PUT /users/me: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-10",
+      "group": "Fuzzing body",
+      "scenario": "PUT /teams/me: 144 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "144/144 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-11",
+      "group": "Fuzzing body",
+      "scenario": "POST /teams/me/logo: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-12",
+      "group": "Fuzzing body",
+      "scenario": "POST /opponent-requests: 126 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "126/126 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-13",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /opponent-requests/1: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-14",
+      "group": "Fuzzing body",
+      "scenario": "POST /matches/1/propose: 90 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "90/90 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-15",
+      "group": "Fuzzing body",
+      "scenario": "POST /matches/1/result: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-16",
+      "group": "Fuzzing body",
+      "scenario": "POST /matches/1/result/dispute: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-17",
+      "group": "Fuzzing body",
+      "scenario": "POST /reports: 126 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "126/126 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-18",
+      "group": "Fuzzing body",
+      "scenario": "POST /payments/checkout: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman · 1 kombinasi valid diteruskan ke Midtrans (502, tanpa kunci di lingkungan uji)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-19",
+      "group": "Fuzzing body",
+      "scenario": "POST /payments/1/simulate: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-20",
+      "group": "Fuzzing body",
+      "scenario": "POST /payments/midtrans/notification: 72 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "72/72 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-21",
+      "group": "Fuzzing body",
+      "scenario": "POST /bookings: 90 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "90/90 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-22",
+      "group": "Fuzzing body",
+      "scenario": "POST /reviews: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-23",
+      "group": "Fuzzing body",
+      "scenario": "PUT /provider/me: 198 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "198/198 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-24",
+      "group": "Fuzzing body",
+      "scenario": "POST /provider/slots: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-25",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /provider/bookings/1: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-26",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /admin/verifications/1: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-27",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /admin/privacy-requests/1: 54 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "54/54 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-28",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /admin/reports/1: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-29",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /admin/disputes/1: 72 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "72/72 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-30",
+      "group": "Fuzzing body",
+      "scenario": "PUT /admin/plans/1: 90 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "90/90 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-31",
+      "group": "Fuzzing body",
+      "scenario": "PUT /admin/commission: 36 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "36/36 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-32",
+      "group": "Fuzzing body",
+      "scenario": "POST /admin/sports: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZB-33",
+      "group": "Fuzzing body",
+      "scenario": "PATCH /admin/sports/1: 18 kombinasi field x nilai",
+      "expected": "tidak ada 5xx, selalu JSON",
+      "actual": "18/18 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-01",
+      "group": "Fuzzing path",
+      "scenario": "GET /teams/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman · 2 id dibaca sebagai bilangan bulat (1%20OR%201%3D1, 1.5)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-02",
+      "group": "Fuzzing path",
+      "scenario": "GET /teams/:id/logo dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-03",
+      "group": "Fuzzing path",
+      "scenario": "GET /matches/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman · 2 id dibaca sebagai bilangan bulat (1%20OR%201%3D1, 1.5)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-04",
+      "group": "Fuzzing path",
+      "scenario": "POST /matches/:id/cancel dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman · 1 id dibaca sebagai bilangan bulat (1.5)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-05",
+      "group": "Fuzzing path",
+      "scenario": "POST /matches/:id/confirm-schedule dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-06",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /opponent-requests/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-07",
+      "group": "Fuzzing path",
+      "scenario": "GET /payments/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-08",
+      "group": "Fuzzing path",
+      "scenario": "GET /payments/:id/refresh dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-09",
+      "group": "Fuzzing path",
+      "scenario": "POST /payments/:id/reopen dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-10",
+      "group": "Fuzzing path",
+      "scenario": "GET /providers/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-11",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /notifications/:id/read dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman · 3 id dibaca sebagai bilangan bulat (1%20OR%201%3D1, 1.5, 1e3)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-12",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /provider/bookings/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-13",
+      "group": "Fuzzing path",
+      "scenario": "DELETE /provider/slots/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-14",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /admin/verifications/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-15",
+      "group": "Fuzzing path",
+      "scenario": "GET /admin/verifications/:id/document dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-16",
+      "group": "Fuzzing path",
+      "scenario": "GET /admin/verification-files/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-17",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /admin/privacy-requests/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-18",
+      "group": "Fuzzing path",
+      "scenario": "GET /admin/reports/:id/evidence dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-19",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /admin/reports/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-20",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /admin/disputes/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-21",
+      "group": "Fuzzing path",
+      "scenario": "PUT /admin/plans/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZP-22",
+      "group": "Fuzzing path",
+      "scenario": "PATCH /admin/sports/:id dengan 11 id aneh",
+      "expected": "4xx, atau dibaca sebagai id bulat; tidak ada 5xx",
+      "actual": "11/11 aman · 2 id dibaca sebagai bilangan bulat (1%20OR%201%3D1, 1.5)",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-01",
+      "group": "Fuzzing query",
+      "scenario": "GET /teams: 32 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "32/32 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-02",
+      "group": "Fuzzing query",
+      "scenario": "GET /elo/leaderboard: 16 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "16/16 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-03",
+      "group": "Fuzzing query",
+      "scenario": "GET /elo/me: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-04",
+      "group": "Fuzzing query",
+      "scenario": "GET /providers: 32 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "32/32 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-05",
+      "group": "Fuzzing query",
+      "scenario": "GET /reviews: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-06",
+      "group": "Fuzzing query",
+      "scenario": "GET /provider/bookings: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-07",
+      "group": "Fuzzing query",
+      "scenario": "GET /provider/earnings: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-08",
+      "group": "Fuzzing query",
+      "scenario": "GET /admin/transactions: 16 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "16/16 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-09",
+      "group": "Fuzzing query",
+      "scenario": "GET /sports: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-10",
+      "group": "Fuzzing query",
+      "scenario": "GET /opponent-requests: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-11",
+      "group": "Fuzzing query",
+      "scenario": "GET /matches: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-FZQ-12",
+      "group": "Fuzzing query",
+      "scenario": "GET /teams/me/stats: 8 kombinasi parameter x nilai",
+      "expected": "tidak ada 5xx",
+      "actual": "8/8 aman",
+      "pass": true
+    },
+    {
+      "id": "EA-CON-01",
+      "group": "Race condition",
+      "scenario": "8 permintaan 'terima undangan' bersamaan",
+      "expected": "tepat 1 x 200, 1 pertandingan dibuat",
+      "actual": "1 sukses, 1 pertandingan · [200, 409, 409, 409, 409, 409, 409, 409]",
+      "pass": true
+    },
+    {
+      "id": "EA-CON-02",
+      "group": "Race condition",
+      "scenario": "6 undangan identik dikirim bersamaan",
+      "expected": "hanya 1 undangan menunggu",
+      "actual": "1 menunggu · [200, 409, 409, 409, 409, 409]",
+      "pass": true
+    },
+    {
+      "id": "EA-CON-03",
+      "group": "Race condition",
+      "scenario": "6 pendaftaran bersamaan dengan email sama",
+      "expected": "1 akun, sisanya 409 (bukan 500)",
+      "actual": "1 akun, kode [200, 409, 409, 409, 409, 409]",
+      "pass": true
+    },
+    {
+      "id": "EA-CON-04",
+      "group": "Race condition",
+      "scenario": "6 pendaftaran bersamaan dengan nomor HP sama",
+      "expected": "1 akun",
+      "actual": "1 akun, kode [200, 409, 409, 409, 409, 409]",
+      "pass": true
+    },
+    {
+      "id": "EA-CON-05",
+      "group": "Race condition",
+      "scenario": "10 permintaan baca notifikasi bersamaan",
+      "expected": "tanpa 5xx",
+      "actual": "[200]",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-01",
+      "group": "Latensi",
+      "scenario": "GET /health (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 60 ms, p95 65 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-02",
+      "group": "Latensi",
+      "scenario": "GET /auth/me (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 59 ms, p95 78 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-03",
+      "group": "Latensi",
+      "scenario": "GET /teams?sport=Futsal (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 115 ms, p95 137 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-04",
+      "group": "Latensi",
+      "scenario": "GET /teams/me/recommendations (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 95 ms, p95 126 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-05",
+      "group": "Latensi",
+      "scenario": "GET /teams/me/stats (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 68 ms, p95 84 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-06",
+      "group": "Latensi",
+      "scenario": "GET /matches?scope=active (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 63 ms, p95 82 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-07",
+      "group": "Latensi",
+      "scenario": "GET /notifications (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 73 ms, p95 92 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-08",
+      "group": "Latensi",
+      "scenario": "GET /elo/leaderboard?sport=Futsal (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 63 ms, p95 77 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-09",
+      "group": "Latensi",
+      "scenario": "GET /admin/summary (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 65 ms, p95 93 ms",
+      "pass": true
+    },
+    {
+      "id": "EA-PRF-10",
+      "group": "Latensi",
+      "scenario": "GET /admin/ml-model (20x)",
+      "expected": "p95 < 2.000 ms",
+      "actual": "median 78 ms, p95 139 ms",
+      "pass": true
+    }
+  ],
+  "fuzz_requests": 1872,
+  "fuzz_failures": []
+}

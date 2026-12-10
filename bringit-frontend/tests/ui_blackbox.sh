@@ -53,6 +53,53 @@ result UI-10 "Admin membuka halaman Model AI matchmaking" "ROC-AUC, bobot fitur,
 reset; $AB open "$URL/admin" >/dev/null 2>&1; sleep 1; u=$($AB get url)
 result UI-11 "Membuka /admin setelah sesi dihapus" "dialihkan ke /masuk" "$([[ $u == */masuk* ]] && echo 1 || echo 0)" "$u"
 
+# ---------------- Edge UI (fitur keamanan & AI terbaru) ----------------
+# UI-12 formulir masuk kosong -> validasi klien
+reset; $AB open "$URL/masuk" >/dev/null 2>&1; sleep 1; $AB find role button click --name "Masuk" >/dev/null 2>&1; sleep 1; t=$(text)
+result UI-12 "Kirim formulir masuk kosong" "pesan 'Masukkan email yang valid' & 'Kata sandi wajib diisi'" "$(grep -q 'Masukkan email yang valid' <<<"$t" && grep -q 'Kata sandi wajib diisi' <<<"$t" && echo 1 || echo 0)" "-"
+# UI-13 lupa sandi: modal kirim kode -> halaman kode dengan email terisi
+$AB find text "Lupa kata sandi?" click >/dev/null 2>&1 || $AB click 'text=Lupa kata sandi?' >/dev/null 2>&1; sleep 1
+$AB fill 'div[role=dialog] input[type=email]' 'kapten@garudaunited.id' >/dev/null 2>&1; $AB find role button click --name "Kirim kode" >/dev/null 2>&1; sleep 2; u=$($AB get url)
+result UI-13 "Lupa kata sandi -> Kirim kode" "pindah ke /reset-password?email=..." "$([[ $u == *reset-password?email=kapten* ]] && echo 1 || echo 0)" "$u"
+# UI-14 kolom kode hanya menerima angka, maksimal 6
+$AB fill 'input[autocomplete=one-time-code]' '12ab34567' >/dev/null 2>&1; v=$($AB eval "document.querySelector('input[autocomplete=one-time-code]').value" 2>/dev/null | tr -d '"')
+result UI-14 "Ketik '12ab34567' di kolom kode" "tersaring menjadi '123456'" "$([ "$v" = "123456" ] && echo 1 || echo 0)" "$v"
+# UI-15 kode salah -> pesan sisa percobaan / tidak valid
+$AB fill 'input[autocomplete=new-password] >> nth=0' 'baru12345' >/dev/null 2>&1; $AB eval "document.querySelectorAll('input[type=password]').forEach(e=>{const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(e,'baru12345');e.dispatchEvent(new Event('input',{bubbles:true}))});1" >/dev/null 2>&1
+$AB find role button click --name "Simpan kata sandi" >/dev/null 2>&1; sleep 2; t=$(text)
+result UI-15 "Simpan dengan kode salah" "pesan 'Kode salah. Sisa ...' atau 'tidak valid'" "$(grep -qE 'Kode salah|tidak valid' <<<"$t" && echo 1 || echo 0)" "-"
+# UI-16 daftar dengan nomor HP milik akun lain
+reset; $AB open "$URL/daftar" >/dev/null 2>&1; sleep 1
+$AB eval "(()=>{const set=(el,v)=>{const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}))};
+ const by=(l)=>[...document.querySelectorAll('label')].find(x=>x.textContent.trim().startsWith(l));const inp=(l)=>document.getElementById(by(l)?.htmlFor);
+ set(inp('Nama lengkap'),'Uji UI');set(inp('Nama tim'),'Tim UI '+Date.now());set(inp('Email'),'ui'+Date.now()+'@test.id');set(inp('Nomor HP'),'+62 812 0000 0002');
+ set(inp('Kata sandi'),'abc12345');set(inp('Konfirmasi kata sandi'),'abc12345');const c=document.querySelector('input[type=checkbox]');if(c&&!c.checked)c.click();return 1})()" >/dev/null 2>&1
+$AB eval "document.querySelector('form button[type=submit]').click();1" >/dev/null 2>&1; sleep 2; t=$(text)
+result UI-16 "Daftar memakai nomor HP tim lain (format +62)" "pesan 'Nomor HP sudah terdaftar'" "$(grep -q 'Nomor HP sudah terdaftar' <<<"$t" && echo 1 || echo 0)" "-"
+# UI-17 Beranda menampilkan rekomendasi lawan
+login kapten@garudaunited.id bringit123; $AB wait --text "Rekomendasi lawan minggu ini" >/dev/null 2>&1; t=$(text)
+result UI-17 "Beranda tim menampilkan kartu rekomendasi AI" "'Rekomendasi lawan minggu ini' + 'Peluang menang'" "$(grep -q 'Rekomendasi lawan minggu ini' <<<"$t" && grep -q 'Peluang menang' <<<"$t" && echo 1 || echo 0)" "-"
+# UI-18 'Lihat & undang' membuka tim yang sama di Cari lawan
+name=$($AB eval "document.querySelector('#rekomendasi-title')?.closest('section')?.querySelector('li p.truncate')?.textContent||''" 2>/dev/null | tr -d '"')
+$AB find text "Lihat & undang" click >/dev/null 2>&1 || $AB click 'text=Lihat & undang' >/dev/null 2>&1; $AB wait --text "Analisis AI" >/dev/null 2>&1; sleep 1
+picked=$($AB eval "document.querySelector('h2.card-title')?.textContent||''" 2>/dev/null | tr -d '"'); t=$(text)
+result UI-18 "Klik 'Lihat & undang' pada rekomendasi pertama" "panel detail menampilkan tim yang sama + 'Peluang menang timmu'" "$([ -n "$name" ] && [ "$name" = "$picked" ] && grep -q 'Peluang menang timmu' <<<"$t" && echo 1 || echo 0)" "$name / $picked"
+# UI-19 teks berbahaya di profil lawan tidak dieksekusi (XSS)
+$AB eval "window.__xss===undefined" >/dev/null 2>&1
+v=$($AB eval "String(window.__xss)" 2>/dev/null | tr -d '"'); t=$(text)
+result UI-19 "Profil lawan berisi <img onerror> ditampilkan sebagai teks" "script tidak berjalan (window.__xss undefined)" "$([ "$v" = "undefined" ] && echo 1 || echo 0)" "__xss=$v"
+# UI-20 rute tidak dikenal
+$AB open "$URL/halaman-yang-tidak-ada" >/dev/null 2>&1; sleep 1; t=$(text)
+result UI-20 "Membuka rute tidak dikenal" "halaman tidak ditemukan (tanpa layar kosong)" "$(grep -qiE 'tidak ditemukan|404' <<<"$t" && echo 1 || echo 0)" "-"
+# UI-21 tampilan mobile 375px tanpa scroll horizontal
+$AB set viewport 375 812 >/dev/null 2>&1; $AB open "$URL/tim" >/dev/null 2>&1; $AB wait --text "Rekomendasi lawan" >/dev/null 2>&1; sleep 1
+w=$($AB eval "document.documentElement.scrollWidth+'/'+window.innerWidth" 2>/dev/null | tr -d '"')
+result UI-21 "Beranda di layar 375px" "lebar konten <= lebar layar" "$(awk -F/ '{exit !($1<=$2)}' <<<"$w" && echo 1 || echo 0)" "$w"
+$AB open "$URL/tim/cari-lawan" >/dev/null 2>&1; $AB wait --text "Cocok" >/dev/null 2>&1; sleep 1
+w=$($AB eval "document.documentElement.scrollWidth+'/'+window.innerWidth" 2>/dev/null | tr -d '"')
+result UI-22 "Cari lawan di layar 375px" "lebar konten <= lebar layar" "$(awk -F/ '{exit !($1<=$2)}' <<<"$w" && echo 1 || echo 0)" "$w"
+$AB set viewport 1280 800 >/dev/null 2>&1
+
 $AB close >/dev/null 2>&1
 echo; echo "$pass/$total lulus"
 [ "$pass" = "$total" ]

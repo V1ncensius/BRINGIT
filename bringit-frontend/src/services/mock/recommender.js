@@ -98,7 +98,8 @@ const EXPLAIN = {
 export function predict(f) {
   let z = model.intercept;
   const contrib = FEATURES.map((name, i) => {
-    const c = model.coef[i] * ((f[name] - model.scaler.mean[i]) / (model.scaler.scale[i] || 1));
+    // Fitur hilang dianggap 0, sama dengan PHP (null - mean) agar skor tidak NaN.
+    const c = model.coef[i] * (((f[name] ?? 0) - model.scaler.mean[i]) / (model.scaler.scale[i] || 1));
     z += c;
     return [name, c];
   });

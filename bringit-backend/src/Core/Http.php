@@ -17,6 +17,26 @@ class Http
         self::json($body, $status);
     }
 
+    /**
+     * Nilai teks dari body request. Array/objek/boolean/null menjadi '' agar fungsi string
+     * (trim, preg_match, password_verify) tidak melempar TypeError (HTTP 500).
+     */
+    public static function text(array $body, $key)
+    {
+        $value = $body[$key] ?? '';
+        if (is_string($value)) return $value;
+        if (is_int($value) || is_float($value)) return (string) $value;
+        return '';
+    }
+
+    /** Tanggal YYYY-MM-DD yang benar-benar ada di kalender, atau null (termasuk menolak byte null). */
+    public static function date($value)
+    {
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) return null;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        return $date && $date->format('Y-m-d') === $value ? $date : null;
+    }
+
     /** Badan JSON request (untuk POST/PUT/PATCH). */
     public static function body()
     {

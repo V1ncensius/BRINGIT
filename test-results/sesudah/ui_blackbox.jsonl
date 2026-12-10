@@ -1,0 +1,22 @@
+{"id": "UI-01", "scenario": "Membuka /tim/cari-lawan tanpa login", "expected": "dialihkan ke /masuk", "pass": true, "actual": "http://127.0.0.1:5180/masuk"}
+{"id": "UI-02", "scenario": "Login dengan sandi salah", "expected": "pesan 'Email atau kata sandi salah'", "pass": true, "actual": "http://127.0.0.1:5180/masuk"}
+{"id": "UI-03", "scenario": "Halaman daftar menampilkan kolom nomor HP/WhatsApp untuk tim", "expected": "kolom HP tampil", "pass": true, "actual": "-"}
+{"id": "UI-04", "scenario": "Login kapten tim dengan sandi benar", "expected": "masuk ke /tim", "pass": true, "actual": "http://127.0.0.1:5180/tim"}
+{"id": "UI-05", "scenario": "Cari lawan menampilkan urutan Rekomendasi AI dan badge skor", "expected": "'Rekomendasi AI' terpilih + badge 'Cocok xx%'", "pass": true, "actual": "7 badge"}
+{"id": "UI-06", "scenario": "Panel detail lawan menampilkan Analisis AI", "expected": "teks 'Analisis AI' + alasan", "pass": true, "actual": "-"}
+{"id": "UI-07", "scenario": "Kirim undangan tanpa lokasi", "expected": "pesan 'Lengkapi nama lapangan / lokasi.'", "pass": true, "actual": "-"}
+{"id": "UI-08", "scenario": "Pertandingan aktif menampilkan tombol WhatsApp lawan", "expected": "link 'Hubungi via WhatsApp'", "pass": true, "actual": "-"}
+{"id": "UI-09", "scenario": "Akun tim membuka /admin", "expected": "ditolak (dialihkan / tidak ditemukan)", "pass": true, "actual": "http://127.0.0.1:5180/tim"}
+{"id": "UI-10", "scenario": "Admin membuka halaman Model AI matchmaking", "expected": "ROC-AUC, bobot fitur, perbandingan algoritma", "pass": true, "actual": "-"}
+{"id": "UI-11", "scenario": "Membuka /admin setelah sesi dihapus", "expected": "dialihkan ke /masuk", "pass": true, "actual": "http://127.0.0.1:5180/masuk"}
+{"id": "UI-12", "scenario": "Kirim formulir masuk kosong", "expected": "pesan 'Masukkan email yang valid' & 'Kata sandi wajib diisi'", "pass": true, "actual": "-"}
+{"id": "UI-13", "scenario": "Lupa kata sandi -> Kirim kode", "expected": "pindah ke /reset-password?email=...", "pass": true, "actual": "http://127.0.0.1:5180/reset-password?email=kapten%40garudaunited.id"}
+{"id": "UI-14", "scenario": "Ketik '12ab34567' di kolom kode", "expected": "tersaring menjadi '123456'", "pass": true, "actual": "123456"}
+{"id": "UI-15", "scenario": "Simpan dengan kode salah", "expected": "pesan 'Kode salah. Sisa ...' atau 'tidak valid'", "pass": true, "actual": "-"}
+{"id": "UI-16", "scenario": "Daftar memakai nomor HP tim lain (format +62)", "expected": "pesan 'Nomor HP sudah terdaftar'", "pass": true, "actual": "-"}
+{"id": "UI-17", "scenario": "Beranda tim menampilkan kartu rekomendasi AI", "expected": "'Rekomendasi lawan minggu ini' + 'Peluang menang'", "pass": true, "actual": "-"}
+{"id": "UI-18", "scenario": "Klik 'Lihat & undang' pada rekomendasi pertama", "expected": "panel detail menampilkan tim yang sama + 'Peluang menang timmu'", "pass": true, "actual": "Dago Athletic / Dago Athletic"}
+{"id": "UI-19", "scenario": "Profil lawan berisi <img onerror> ditampilkan sebagai teks", "expected": "script tidak berjalan (window.__xss undefined)", "pass": true, "actual": "__xss=undefined"}
+{"id": "UI-20", "scenario": "Membuka rute tidak dikenal", "expected": "halaman tidak ditemukan (tanpa layar kosong)", "pass": true, "actual": "-"}
+{"id": "UI-21", "scenario": "Beranda di layar 375px", "expected": "lebar konten <= lebar layar", "pass": true, "actual": "375/375"}
+{"id": "UI-22", "scenario": "Cari lawan di layar 375px", "expected": "lebar konten <= lebar layar", "pass": true, "actual": "375/375"}

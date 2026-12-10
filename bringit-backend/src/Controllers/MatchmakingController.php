@@ -137,16 +137,20 @@ class MatchmakingController
         if (empty($b['date']) || empty($b['time'])) {
             Http::fail(422, 'Tanggal dan waktu wajib diisi.', ['date' => empty($b['date']) ? 'Pilih tanggal.' : null]);
         }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $b['date']);
+        $date = Http::date($b['date']);
         $time = is_string($b['time']) ? str_replace(':', '.', $b['time']) : '';
-        if (!$date || $date->format('Y-m-d') !== $b['date'] || !preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time)) {
+        if (!$date || !preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time)) {
             Http::fail(422, 'Tanggal atau waktu tidak valid.', ['date' => 'Pilih tanggal dan waktu yang valid.']);
         }
         $duration = filter_var($b['duration'] ?? 60, FILTER_VALIDATE_INT);
         if ($duration === false || $duration < 1 || $duration > 480) Http::fail(422, 'Durasi harus antara 1 dan 480 menit.');
-        if (trim($b['location'] ?? '') === '' || mb_strlen(trim($b['location'])) < 4) {
+        $b['location'] = trim(Http::text($b, 'location'));
+        $b['note'] = trim(Http::text($b, 'note'));
+        if ($b['location'] === '' || mb_strlen($b['location']) < 4) {
             Http::fail(422, 'Lokasi belum jelas. Lengkapi nama lapangan.', ['location' => 'Lengkapi lokasi pertandingan.']);
         }
+        if (mb_strlen($b['location']) > 200) Http::fail(422, 'Lokasi maksimal 200 karakter.', ['location' => 'Maksimal 200 karakter.']);
+        if (mb_strlen($b['note']) > 255) Http::fail(422, 'Catatan maksimal 255 karakter.', ['note' => 'Maksimal 255 karakter.']);
         $requestedAt = DateTimeImmutable::createFromFormat('!Y-m-d H.i', $date->format('Y-m-d') . ' ' . $time);
         if ($requestedAt < new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'))) {
             Http::fail(422, 'Tanggal dan waktu tidak boleh di masa lalu.', ['date' => 'Pilih waktu mendatang.']);
@@ -165,7 +169,7 @@ class MatchmakingController
         Database::run(
             'INSERT INTO opponent_requests (from_team_id, to_team_id, sport_category_id, proposed_date, proposed_time, duration, location, note)
              VALUES (?,?,?,?,?,?,?,?)',
-            [$mine['id'], $target['id'], $sid, $date->format('Y-m-d'), $time, $duration, trim($b['location']), (string) ($b['note'] ?? '')]
+            [$mine['id'], $target['id'], $sid, $date->format('Y-m-d'), $time, $duration, $b['location'], $b['note']]
         );
         $id = Database::lastId();
         Notifier::toTeam($target['id'], "Undangan sparring baru dari {$mine['team_name']}.", '/tim/cari-lawan?tab=masuk');

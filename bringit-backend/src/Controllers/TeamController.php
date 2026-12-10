@@ -175,11 +175,14 @@ class TeamController
     {
         $u = Auth::require();
         $b = Http::body();
-        if (trim($b['name'] ?? '') === '') Http::fail(422, 'Nama wajib diisi.', ['name' => 'Nama wajib diisi.']);
-        if (!preg_match('/^\S+@\S+\.\S+$/', $b['email'] ?? '')) Http::fail(422, 'Format email tidak valid.', ['email' => 'Format email tidak valid.']);
-        $dup = Database::one('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?', [trim($b['email']), $u['id']]);
+        $b['name'] = trim(Http::text($b, 'name'));
+        $b['email'] = trim(Http::text($b, 'email'));
+        if ($b['name'] === '') Http::fail(422, 'Nama wajib diisi.', ['name' => 'Nama wajib diisi.']);
+        if (mb_strlen($b['name']) > 100) Http::fail(422, 'Nama maksimal 100 karakter.', ['name' => 'Maksimal 100 karakter.']);
+        if (!preg_match('/^\S+@\S+\.\S+$/', $b['email']) || mb_strlen($b['email']) > 150) Http::fail(422, 'Format email tidak valid.', ['email' => 'Format email tidak valid.']);
+        $dup = Database::one('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?', [$b['email'], $u['id']]);
         if ($dup) Http::fail(409, 'Email sudah dipakai akun lain.', ['email' => 'Email sudah dipakai akun lain.']);
-        $phone = trim((string) ($b['phone'] ?? ''));
+        $phone = trim(Http::text($b, 'phone'));
         if ($u['role'] === 'team' && $phone === '') Http::fail(422, 'Nomor WhatsApp wajib diisi.', ['phone' => 'Nomor WhatsApp wajib diisi.']);
         if ($phone !== '' && !AuthController::validPhone($phone)) Http::fail(422, 'Nomor HP tidak valid.', ['phone' => 'Nomor HP tidak valid.']);
         if ($phone !== '' && AuthController::phoneTaken($phone, $u['id'])) Http::fail(409, 'Nomor HP sudah dipakai akun lain.', ['phone' => 'Nomor HP sudah dipakai akun lain.']);

@@ -281,7 +281,7 @@ export default function TeamProfile() {
               <h2 className="card-title mb-6">Ubah kata sandi</h2>
               <div className="grid gap-5 sm:max-w-md">
                 <Input label="Kata sandi saat ini" type="password" autoComplete="current-password" value={pwd.current_password} onChange={(e) => setPwd({ ...pwd, current_password: e.target.value })} />
-                <Input label="Kata sandi baru" type="password" autoComplete="new-password" hint="Minimal 8 karakter, termasuk huruf dan angka." value={pwd.new_password} onChange={(e) => setPwd({ ...pwd, new_password: e.target.value })} />
+                <Input label="Kata sandi baru" type="password" autoComplete="new-password" hint="Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka." value={pwd.new_password} onChange={(e) => setPwd({ ...pwd, new_password: e.target.value })} />
                 <Input label="Konfirmasi kata sandi baru" type="password" autoComplete="new-password" value={pwd.confirm} onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })} />
               </div>
               <Button type="submit" className="mt-6" loading={busy === 'pwd'}>

@@ -65,6 +65,10 @@ class ProviderController
         if ($city === '') $errors['city'] = 'Kota layanan wajib diisi.';
         if ($rate === false || $rate < 1) $errors['rate'] = 'Tarif harus berupa angka lebih dari 0.';
         elseif ($rate > 100000000) $errors['rate'] = 'Tarif terlalu besar.';
+        $years = $body['experience_years'] ?? 0;
+        if ($years !== '' && $years !== null && filter_var($years, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 80]]) === false) {
+            $errors['experience_years'] = 'Pengalaman harus 0-80 tahun.';
+        }
         // Batas panjang sesuai kolom database.
         foreach (['name' => 100, 'city' => 50, 'license' => 150, 'duration' => 80, 'package' => 180, 'delivery' => 100, 'portfolio' => 255, 'bio' => 500] as $field => $max) {
             if (mb_strlen(trim((string) ($body[$field] ?? ''))) > $max) $errors[$field] = "Maksimal {$max} karakter.";

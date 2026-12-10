@@ -1,0 +1,130 @@
+{
+  "date": "11 Desember 2026",
+  "base_commit": "a98e588",
+  "env": {
+    "Sistem operasi": "Windows 11 (lokal)",
+    "PHP": "8.3.30 (server bawaan `php -S`)",
+    "MySQL": "8.4.3, database uji `bringit_test` (di-reset sebelum setiap suite)",
+    "Node.js": "24.19.0 (bundel uji dengan esbuild)",
+    "Python": "3.12.10 (pengirim permintaan HTTP)",
+    "Browser otomatis": "agent-browser 0.45.0 (Chromium), Vite dev server",
+    "Konfigurasi uji": "app_env=local, app_debug=true (pesan error 500 menampilkan penyebab), MAIL_DRIVER=log, tanpa kunci Midtrans"
+  },
+  "findings": [
+    {
+      "side": "Backend",
+      "title": "Field teks yang dikirim sebagai array/objek membuat server error 500 (`trim()`, `password_verify()`, `preg_match()` menerima non-string)",
+      "impact": "Siapa pun dapat memicu error 500 di 4 endpoint: ganti sandi, ubah akun, kirim undangan, usul jadwal. Pesan produksi tetap generik (tidak membocorkan data)",
+      "severity": "Sedang",
+      "tests": "EA-FZB-07, EA-FZB-09, EA-FZB-12, EA-FZB-14",
+      "fix": "Helper `Http::text()` mengubah nilai non-string menjadi teks kosong sehingga validasi membalas 422"
+    },
+    {
+      "side": "Backend",
+      "title": "Teks yang melebihi panjang kolom database membuat error 500 (nama akun, catatan undangan/usulan jadwal, nama & fitur paket, nama cabang)",
+      "impact": "Catatan undangan > 255 karakter (mudah terjadi lewat formulir) gagal dengan error 500, bukan pesan yang jelas",
+      "severity": "Sedang",
+      "tests": "EA-BIZ-078, EA-FZB-09, EA-FZB-14, EA-FZB-30, EA-FZB-32",
+      "fix": "Validasi panjang maksimal sesuai kolom (nama 100, catatan 255, nama paket 100, fitur 255, nama cabang 50) dengan pesan 422"
+    },
+    {
+      "side": "Backend",
+      "title": "Byte null pada tanggal/jam membuat `DateTimeImmutable::createFromFormat()` melempar ValueError (500)",
+      "impact": "Error 500 di kirim undangan dan usul jadwal",
+      "severity": "Rendah",
+      "tests": "EA-FZB-12, EA-FZB-14",
+      "fix": "Helper `Http::date()` memeriksa pola YYYY-MM-DD dan keberadaan tanggal di kalender sebelum diproses"
+    },
+    {
+      "side": "Backend",
+      "title": "Angka di luar rentang kolom membuat error 500: `target_id` laporan negatif, pengalaman penyedia 10^20 tahun",
+      "impact": "Error 500 di kirim laporan dan ubah profil penyedia",
+      "severity": "Rendah",
+      "tests": "EA-FZB-17, EA-FZB-23",
+      "fix": "Validasi rentang: target_id >= 1, pengalaman 0-80 tahun"
+    },
+    {
+      "side": "Backend",
+      "title": "Parameter query berbentuk array (`?status[]=x`) membuat error 500",
+      "impact": "Error 500 di daftar pesanan penyedia (dan berpotensi di daftar transaksi admin)",
+      "severity": "Rendah",
+      "tests": "EA-FZQ-06",
+      "fix": "Parameter `status` hanya dipakai bila bertipe string"
+    },
+    {
+      "side": "Backend",
+      "title": "Kata sandi lebih dari 72 byte dipotong diam-diam oleh bcrypt: sandi 83 karakter bisa dibuka dengan 72 karakter pertama + akhiran apa pun",
+      "impact": "Bagian sandi setelah karakter ke-72 tidak pernah diperiksa, sehingga kekuatan sandi panjang lebih rendah daripada yang dikira pengguna",
+      "severity": "Sedang (keamanan)",
+      "tests": "EA-AUT-20, EU-PW-03, EU-PW-05",
+      "fix": "Sandi dibatasi 8-72 karakter di backend (registrasi, atur ulang, ganti sandi) dan di formulir frontend"
+    },
+    {
+      "side": "Backend",
+      "title": "Validasi nomor HP terlalu longgar: baris baru/tab diterima, nomor > 15 digit (batas E.164) diterima, awalan internasional `00` tidak dinormalisasi",
+      "impact": "Nomor `0062812...` lolos cek nomor ganda karena dianggap berbeda dari `0812...`; nomor berisi baris baru tersimpan di database",
+      "severity": "Sedang",
+      "tests": "EU-PH-04, EU-PH-06, EU-PH-13, EU-PH-28, EA-BIZ-021",
+      "fix": "Pemisah hanya spasi/tanda hubung, maksimal 15 digit setelah dinormalisasi ke 62, awalan 00 dibuang saat normalisasi"
+    },
+    {
+      "side": "Frontend",
+      "title": "Kolom kode atur ulang sandi memakai `maxLength=6`, sehingga browser memotong teks tempelan sebelum huruf/spasi disaring",
+      "impact": "Menempel kode dari email seperti \"123 456\" menghasilkan \"12345\"; pengguna mengira kodenya salah",
+      "severity": "Sedang",
+      "tests": "UI-14, UI-15",
+      "fix": "`maxLength` dihapus; penyaringan angka dan batas 6 digit dilakukan di handler"
+    },
+    {
+      "side": "Frontend",
+      "title": "Inisial avatar: nama `null` membuat komponen crash, nama diawali emoji menghasilkan karakter rusak (setengah surrogate UTF-16)",
+      "impact": "Avatar tim bernama emoji (nama emoji diterima saat registrasi) tampil sebagai kotak rusak",
+      "severity": "Rendah",
+      "tests": "EF-FMT-32, EF-FMT-33",
+      "fix": "`initials()` aman untuk null dan mengambil huruf pertama per code point (`Array.from`)"
+    },
+    {
+      "side": "Frontend",
+      "title": "Tanggal tidak valid tampil sebagai \"NaN undefined NaN\" atau bergulir diam-diam (2026-02-30 menjadi 2 Maret 2026)",
+      "impact": "Tampilan tanggal salah tanpa peringatan bila data tanggal rusak",
+      "severity": "Rendah",
+      "tests": "EF-FMT-13, EF-FMT-14",
+      "fix": "Tanggal mustahil/kosong ditampilkan sebagai \"—\""
+    },
+    {
+      "side": "Frontend",
+      "title": "Rentang jam (`timeRange`) menampilkan \"NaN\" untuk durasi bukan angka dan jam negatif untuk durasi negatif",
+      "impact": "Teks jadwal rusak di kartu pertandingan bila data durasi tidak wajar",
+      "severity": "Rendah",
+      "tests": "EF-FMT-27, EF-FMT-28",
+      "fix": "Durasi tidak valid menampilkan jam mulai saja; jam akhir dihitung modulo 24 jam"
+    },
+    {
+      "side": "Frontend",
+      "title": "Skor AI di mode demo (mock) menjadi NaN bila ada fitur yang hilang, berbeda dengan backend PHP yang menganggapnya 0",
+      "impact": "Hanya mode demo tanpa backend; kartu lawan menampilkan \"Cocok NaN%\"",
+      "severity": "Rendah",
+      "tests": "EF-AI-08",
+      "fix": "Fitur hilang dianggap 0, sama dengan PHP"
+    }
+  ],
+  "not_bugs": [
+    ["Tim penginput hasil mengonfirmasi hasilnya sendiri (EA-BIZ)", "Disengaja: hasil final butuh konfirmasi kedua tim. Konfirmasi penginput hanya mencatat persetujuannya sendiri; status tetap `result_pending` sampai lawan mengonfirmasi."],
+    ["Revisi skor saat menunggu konfirmasi diterima (EA-BIZ)", "Disengaja (FR-08): skor boleh diperbarui, dan konfirmasi sebelumnya otomatis direset."],
+    ["Level tim tidak dikenal (\"Profesional\") membalas 200 (EA-BIZ)", "Disengaja: nilai tidak valid diabaikan dan level lama dipertahankan."],
+    ["Path `/teams/1.5`, `/teams/1 OR 1=1` membalas 200 (EA-FZP)", "PHP `(int)` membaca awalan angka sebagai id 1. Tidak ada injeksi SQL (prepared statement) dan hak akses tetap diperiksa. Dicatat sebagai parsing longgar, bukan celah."],
+    ["`GET /teams/:id/logo` membalas 404 tanpa JSON (EA-FZP)", "Endpoint berkas gambar, bukan JSON API; 404 kosong sudah tepat."],
+    ["Checkout premium yang valid membalas 502 (EA-FZB-18)", "Lingkungan uji tidak punya kunci Midtrans sehingga gateway menolak (HTTP 405). Galat dependensi eksternal, bukan bug aplikasi; validasi sebelum memanggil Midtrans berjalan benar."],
+    ["BB-60 (ELO tim premium) dan BB-62 (pesan jasa tanpa pertandingan) gagal di awal", "Data uji: seed demo hanya membuat transaksi premium (tanpa langganan aktif) dan penyedia masih berstatus pending. Tes kini menyiapkan prasyaratnya sendiri dan lulus; perilaku aplikasi (403 non-premium, 404 penyedia belum terverifikasi) sudah benar."],
+    ["Selisih 1 poin antara `score` dan `probability` AI (EU-AI)", "Pembulatan: skor dihitung dari probabilitas penuh, sedangkan probabilitas ditampilkan 4 desimal."],
+    ["Artefak skrip uji yang diperbaiki", "Zona waktu klien MySQL (+08:00) berbeda dengan aplikasi (+07:00); kuota 20 undangan/hari habis oleh uji sebelumnya; fuzzing path menonaktifkan cabang Futsal; karakter unicode belum di-encode di URL. Semuanya diperbaiki di skrip uji, bukan di aplikasi."]
+  ],
+  "limitations": [
+    "**Uji race condition belum konklusif.** Server bawaan PHP di Windows memproses permintaan satu per satu, sehingga 6-10 permintaan \"bersamaan\" di EA-CON sebenarnya diproses berurutan. Hasil lulus di sana belum membuktikan tidak ada race. Secara kode, penerimaan undangan sudah aman (UPDATE bersyarat dalam transaksi), tetapi cek email/nomor HP ganda saat registrasi bersifat cek-lalu-simpan: email terlindungi indeks UNIQUE di database, sedangkan nomor HP hanya dicek aplikasi (indeks biasa), sehingga dua pendaftaran yang benar-benar bersamaan dengan nomor sama secara teori masih bisa lolos. Sebaiknya diuji ulang di server multi-proses (Apache/Railway).",
+    "Pengujian dilakukan di database uji lokal, bukan di produksi Railway/Vercel. Produksi hanya diuji baca (health check dan endpoint yang sudah diverifikasi pada sesi sebelumnya).",
+    "Pembayaran Midtrans tidak diuji ujung ke ujung karena lingkungan uji tidak punya kunci sandbox.",
+    "Pengiriman email Brevo tidak diuji (driver `log`); isi email dan alurnya diuji lewat log dan database.",
+    "Latensi (EA-PRF) diukur di mesin lokal dengan server satu proses; angkanya hanya pembanding kasar, bukan uji beban.",
+    "Model AI dilatih dari data sintetis; pengujian memastikan kode inferensinya benar dan konsisten (monoton, terbatas 0-100, JS = PHP), bukan akurasi prediksinya terhadap perilaku tim sungguhan."
+  ]
+}

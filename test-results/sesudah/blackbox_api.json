@@ -1,0 +1,893 @@
+[
+  {
+    "id": "BB-01",
+    "uc": "UC-01",
+    "technique": "EP",
+    "scenario": "Registrasi tim dengan data valid",
+    "expected": "200, wajib verifikasi email",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-02",
+    "uc": "UC-01",
+    "technique": "EP",
+    "scenario": "Semua kolom kosong",
+    "expected": "422 + pesan per kolom",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-03",
+    "uc": "UC-01",
+    "technique": "EP",
+    "scenario": "Format email tidak valid",
+    "expected": "422 errors.email",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-04",
+    "uc": "UC-01",
+    "technique": "BVA",
+    "scenario": "Kata sandi 7 karakter (batas-1)",
+    "expected": "422 errors.password",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-05",
+    "uc": "UC-01",
+    "technique": "EP",
+    "scenario": "Kata sandi tanpa angka",
+    "expected": "422 errors.password",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-06",
+    "uc": "UC-01",
+    "technique": "DT",
+    "scenario": "Peran tim tanpa nomor HP",
+    "expected": "422 errors.phone",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-07",
+    "uc": "UC-01",
+    "technique": "EG",
+    "scenario": "Email sudah terdaftar",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-88",
+    "uc": "UC-01",
+    "technique": "EG",
+    "scenario": "Nomor HP sudah terdaftar (format +62 berbeda)",
+    "expected": "409 errors.phone",
+    "actual": "409 · +62 857-2105-0001",
+    "pass": true
+  },
+  {
+    "id": "BB-08",
+    "uc": "UC-01",
+    "technique": "EG",
+    "scenario": "Mendaftar dengan peran admin",
+    "expected": "422 errors.role",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-09",
+    "uc": "UC-01",
+    "technique": "DT",
+    "scenario": "Peran wasit tanpa nomor HP (opsional) — pendaftaran ke-2 dari IP ini",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-10",
+    "uc": "UC-01",
+    "technique": "BVA",
+    "scenario": "Pendaftaran ke-3..6 dari satu IP (batas 5/jam)",
+    "expected": "ke-6 ditolak 429",
+    "actual": "[200, 200, 200, 429] · [200, 200, 200, 429]",
+    "pass": true
+  },
+  {
+    "id": "BB-11",
+    "uc": "UC-02",
+    "technique": "EP",
+    "scenario": "Login dengan kredensial benar",
+    "expected": "200 + token JWT",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-12",
+    "uc": "UC-02",
+    "technique": "EP",
+    "scenario": "Kata sandi salah",
+    "expected": "401",
+    "actual": "401",
+    "pass": true
+  },
+  {
+    "id": "BB-13",
+    "uc": "UC-02",
+    "technique": "EG",
+    "scenario": "Email tidak terdaftar -> pesan sama dengan sandi salah",
+    "expected": "401, pesan identik",
+    "actual": "401",
+    "pass": true
+  },
+  {
+    "id": "BB-14",
+    "uc": "UC-02",
+    "technique": "EP",
+    "scenario": "Email & sandi kosong",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-15",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Login akun yang emailnya belum diverifikasi",
+    "expected": "403 EMAIL_UNVERIFIED",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-16",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "5x salah sandi lalu sandi benar dari IP yang sama",
+    "expected": "429 dikunci 15 menit",
+    "actual": "429",
+    "pass": true
+  },
+  {
+    "id": "BB-17",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Pemilik akun login dari IP lain saat akun dikunci penyerang",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-18",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Token dipakai setelah logout",
+    "expected": "401",
+    "actual": "401",
+    "pass": true
+  },
+  {
+    "id": "BB-19",
+    "uc": "UC-02",
+    "technique": "EG",
+    "scenario": "Lupa sandi untuk email tak terdaftar",
+    "expected": "200 pesan generik",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-89",
+    "uc": "UC-02",
+    "technique": "EP",
+    "scenario": "Lupa sandi email terdaftar",
+    "expected": "200 pesan kode 6 digit",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-90",
+    "uc": "UC-02",
+    "technique": "EP",
+    "scenario": "Format kode bukan 6 angka",
+    "expected": "422 errors.code",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-91",
+    "uc": "UC-02",
+    "technique": "EG",
+    "scenario": "Kode salah pertama kali",
+    "expected": "422 sisa 4 percobaan",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-92",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Kode benar setelah 5x salah (kode hangus)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-93",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Kode benar -> sandi berganti, bisa login dengan sandi baru",
+    "expected": "200 lalu login 200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-94",
+    "uc": "UC-02",
+    "technique": "ST",
+    "scenario": "Kode yang sudah dipakai digunakan ulang",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-20",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Melihat profil tim sendiri",
+    "expected": "200 + data tim",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-21",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Menyimpan profil valid",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-22",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Nama tim kosong",
+    "expected": "422 errors.team_name",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-23",
+    "uc": "UC-03",
+    "technique": "BVA",
+    "scenario": "Tentang tim 1000 karakter (batas)",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-24",
+    "uc": "UC-03",
+    "technique": "BVA",
+    "scenario": "Tentang tim 1001 karakter (batas+1)",
+    "expected": "422 errors.about",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-25",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Tanpa cabang olahraga",
+    "expected": "422 errors.sports",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-26",
+    "uc": "UC-03",
+    "technique": "EG",
+    "scenario": "Tipe data salah (objek untuk nama tim)",
+    "expected": "422, bukan 500",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-27",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Unggah logo PNG valid 128px",
+    "expected": "200 + URL logo",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-28",
+    "uc": "UC-03",
+    "technique": "EP",
+    "scenario": "Mengambil berkas logo",
+    "expected": "200 image/png",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-29",
+    "uc": "UC-03",
+    "technique": "EG",
+    "scenario": "Logo palsu (HTML berlabel PNG)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-30",
+    "uc": "UC-03",
+    "technique": "BVA",
+    "scenario": "Logo lebar 1100px (> batas 1024)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-31",
+    "uc": "UC-04",
+    "technique": "EP",
+    "scenario": "Cari lawan (urutan bawaan = Rekomendasi AI)",
+    "expected": "200, sort=ai, skor menurun",
+    "actual": "200 · 7 tim",
+    "pass": true
+  },
+  {
+    "id": "BB-32",
+    "uc": "UC-04",
+    "technique": "EP",
+    "scenario": "Setiap kandidat punya skor 0-100 dan alasan",
+    "expected": "score 0..100, reasons[]",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-33",
+    "uc": "UC-04",
+    "technique": "EP",
+    "scenario": "Urutkan ELO terdekat",
+    "expected": "|selisih ELO| menaik",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-95",
+    "uc": "FR-28",
+    "technique": "EP",
+    "scenario": "Kartu lawan memuat peluang menang ELO",
+    "expected": "win_chance 0..100, ELO sama = 50",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-96",
+    "uc": "FR-28",
+    "technique": "EP",
+    "scenario": "Rekomendasi aktif: maks. 3 tim, kota sama, skor >= 50, urut menurun",
+    "expected": "200",
+    "actual": "200 · 3 tim",
+    "pass": true
+  },
+  {
+    "id": "BB-97",
+    "uc": "FR-28",
+    "technique": "DT",
+    "scenario": "Rekomendasi tidak memuat tim dengan undangan menunggu",
+    "expected": "tidak ada irisan",
+    "actual": "200 · pending=['3']",
+    "pass": true
+  },
+  {
+    "id": "BB-98",
+    "uc": "FR-28",
+    "technique": "ST",
+    "scenario": "Notifikasi rekomendasi maksimal sekali per 7 hari",
+    "expected": "jumlah tetap setelah dibuka ulang",
+    "actual": "1 · 1 -> 1",
+    "pass": true
+  },
+  {
+    "id": "BB-34",
+    "uc": "UC-04",
+    "technique": "EP",
+    "scenario": "Filter level Mahir",
+    "expected": "hanya tim Mahir",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-35",
+    "uc": "UC-04",
+    "technique": "EG",
+    "scenario": "Injeksi SQL pada parameter kota",
+    "expected": "200, 0 hasil (tidak bocor)",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-36",
+    "uc": "UC-04",
+    "technique": "EP",
+    "scenario": "Kirim undangan ke Dago Athletic",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-37",
+    "uc": "UC-04",
+    "technique": "EG",
+    "scenario": "Kirim undangan duplikat",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-38",
+    "uc": "UC-04",
+    "technique": "BVA",
+    "scenario": "Tanggal undangan kemarin",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-39",
+    "uc": "UC-04",
+    "technique": "BVA",
+    "scenario": "Lokasi 3 karakter (batas minimal 4)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-40",
+    "uc": "UC-04",
+    "technique": "DT",
+    "scenario": "Tim belum diverifikasi admin mengirim undangan",
+    "expected": "403 (atau 401 bila login ditolak)",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-41",
+    "uc": "UC-04",
+    "technique": "ST",
+    "scenario": "Lawan mengirim undangan balik saat undangan masih menunggu",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-42",
+    "uc": "UC-04",
+    "technique": "DT",
+    "scenario": "Pengirim mencoba menerima undangannya sendiri",
+    "expected": "403",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-43",
+    "uc": "UC-04",
+    "technique": "ST",
+    "scenario": "Lawan menerima undangan -> pertandingan terbentuk",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-44",
+    "uc": "UC-04",
+    "technique": "ST",
+    "scenario": "Menerima undangan yang sama dua kali",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-45",
+    "uc": "UC-05",
+    "technique": "EP",
+    "scenario": "Detail pertandingan baru + kontak WA lawan",
+    "expected": "200, status scheduled, opponent_contact ada",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-46",
+    "uc": "UC-05",
+    "technique": "ST",
+    "scenario": "Mengusulkan perubahan jadwal",
+    "expected": "200 -> status proposed",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-47",
+    "uc": "UC-05",
+    "technique": "DT",
+    "scenario": "Pengusul mengonfirmasi usulannya sendiri",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-48",
+    "uc": "UC-05",
+    "technique": "ST",
+    "scenario": "Lawan mengonfirmasi usulan",
+    "expected": "200, tanggal berubah",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-49",
+    "uc": "UC-05",
+    "technique": "BVA",
+    "scenario": "Usulan jadwal di masa lalu",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-50",
+    "uc": "UC-05",
+    "technique": "EG",
+    "scenario": "Tim pihak ketiga membuka pertandingan orang lain (IDOR)",
+    "expected": "403",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-51",
+    "uc": "UC-06",
+    "technique": "ST",
+    "scenario": "Input skor sebelum pertandingan selesai",
+    "expected": "409 MATCH_NOT_FINISHED",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-52",
+    "uc": "UC-06",
+    "technique": "BVA",
+    "scenario": "Skor negatif (-1)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-53",
+    "uc": "UC-06",
+    "technique": "EP",
+    "scenario": "Skor bukan angka",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-54",
+    "uc": "UC-06",
+    "technique": "ST",
+    "scenario": "Tim A melapor 3-1",
+    "expected": "200 -> result_pending",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-55",
+    "uc": "UC-06",
+    "technique": "ST",
+    "scenario": "Tim B mengonfirmasi skor (baru satu pihak)",
+    "expected": "200, final=false (FR-08: butuh 2 konfirmasi)",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-55b",
+    "uc": "UC-06",
+    "technique": "ST",
+    "scenario": "Tim A ikut mengonfirmasi -> hasil resmi",
+    "expected": "200 -> final, outcome Menang",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-56",
+    "uc": "UC-06",
+    "technique": "DT",
+    "scenario": "Kontak WA lawan setelah pertandingan final",
+    "expected": "disembunyikan (null)",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-57",
+    "uc": "UC-05",
+    "technique": "ST",
+    "scenario": "Membatalkan pertandingan yang sudah final",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-58",
+    "uc": "UC-07",
+    "technique": "EP",
+    "scenario": "Daftar paket langganan",
+    "expected": "200 + paket",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-59",
+    "uc": "UC-07",
+    "technique": "DT",
+    "scenario": "Tim non-premium membuka ELO",
+    "expected": "403",
+    "actual": "403 · premium=0",
+    "pass": true
+  },
+  {
+    "id": "BB-60",
+    "uc": "UC-07",
+    "technique": "DT",
+    "scenario": "Tim premium (Demo United) membuka ELO",
+    "expected": "200 + rating",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-61",
+    "uc": "UC-09",
+    "technique": "EP",
+    "scenario": "Daftar wasit/fotografer terverifikasi",
+    "expected": "200, semua verified",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-62",
+    "uc": "UC-09",
+    "technique": "DT",
+    "scenario": "Pesan jasa tanpa memilih pertandingan",
+    "expected": "422 errors.match_id",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-63",
+    "uc": "UC-11",
+    "technique": "EG",
+    "scenario": "Ulasan untuk pesanan yang tidak ada/selesai",
+    "expected": "4xx",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-64",
+    "uc": "UC-12",
+    "technique": "EP",
+    "scenario": "Wasit melihat profilnya",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-65",
+    "uc": "UC-12",
+    "technique": "BVA",
+    "scenario": "Tarif 0 (batas minimal 1)",
+    "expected": "422 errors.rate",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-66",
+    "uc": "UC-12",
+    "technique": "BVA",
+    "scenario": "Bio 501 karakter (batas 500)",
+    "expected": "422 errors.bio",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-67",
+    "uc": "UC-13",
+    "technique": "EP",
+    "scenario": "Menambah slot ketersediaan valid",
+    "expected": "200 (atau 409 bila slot sudah ada)",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-68",
+    "uc": "UC-13",
+    "technique": "BVA",
+    "scenario": "Durasi slot 10 menit (minimal 15)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-69",
+    "uc": "UC-13",
+    "technique": "BVA",
+    "scenario": "Slot tanggal kemarin",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-70",
+    "uc": "UC-04",
+    "technique": "DT",
+    "scenario": "Akun wasit membuka fitur khusus tim",
+    "expected": "403",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-71",
+    "uc": "UC-18",
+    "technique": "DT",
+    "scenario": "Akun tim membuka ringkasan admin",
+    "expected": "403",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-72",
+    "uc": "UC-18",
+    "technique": "EP",
+    "scenario": "Admin membuka ringkasan",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-73",
+    "uc": "UC-19",
+    "technique": "EP",
+    "scenario": "Admin melihat status model AI",
+    "expected": "200, active, ROC-AUC >= 0.75",
+    "actual": "200 · AUC=0.811",
+    "pass": true
+  },
+  {
+    "id": "BB-74",
+    "uc": "UC-19",
+    "technique": "BVA",
+    "scenario": "Komisi 101% (batas 100)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-75",
+    "uc": "UC-19",
+    "technique": "BVA",
+    "scenario": "Harga paket 0 (minimal 1)",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-76",
+    "uc": "UC-19",
+    "technique": "EG",
+    "scenario": "Menambah cabang olahraga yang sudah ada",
+    "expected": "409",
+    "actual": "409",
+    "pass": true
+  },
+  {
+    "id": "BB-77",
+    "uc": "UC-19",
+    "technique": "EP",
+    "scenario": "Nama cabang kosong",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-78",
+    "uc": "UC-18",
+    "technique": "EP",
+    "scenario": "Minta kelengkapan data tanpa alasan",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-79",
+    "uc": "UC-18",
+    "technique": "EG",
+    "scenario": "Aksi verifikasi tidak dikenal",
+    "expected": "422",
+    "actual": "422",
+    "pass": true
+  },
+  {
+    "id": "BB-80",
+    "uc": "FR-20",
+    "technique": "EP",
+    "scenario": "Daftar notifikasi",
+    "expected": "200",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-81",
+    "uc": "UC-18",
+    "technique": "BVA",
+    "scenario": "Laporan konten ke-11 dalam sehari (batas 10)",
+    "expected": "ke-11 = 429",
+    "actual": "429",
+    "pass": true
+  },
+  {
+    "id": "BB-82",
+    "uc": "NFR",
+    "technique": "EG",
+    "scenario": "Akses endpoint terlindungi tanpa token",
+    "expected": "401",
+    "actual": "401",
+    "pass": true
+  },
+  {
+    "id": "BB-83",
+    "uc": "NFR",
+    "technique": "EG",
+    "scenario": "Token JWT palsu (alg none)",
+    "expected": "401",
+    "actual": "401",
+    "pass": true
+  },
+  {
+    "id": "BB-84",
+    "uc": "NFR",
+    "technique": "EG",
+    "scenario": "Membuka transaksi milik tim lain (IDOR)",
+    "expected": "403/404",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-85",
+    "uc": "NFR",
+    "technique": "EG",
+    "scenario": "Notifikasi Midtrans palsu",
+    "expected": "403",
+    "actual": "403",
+    "pass": true
+  },
+  {
+    "id": "BB-86",
+    "uc": "NFR",
+    "technique": "EG",
+    "scenario": "Origin asing (CORS)",
+    "expected": "tanpa Access-Control-Allow-Origin",
+    "actual": "200",
+    "pass": true
+  },
+  {
+    "id": "BB-87",
+    "uc": "NFR",
+    "technique": "EP",
+    "scenario": "Header keamanan API",
+    "expected": "CSP, nosniff, X-Frame-Options DENY",
+    "actual": "200",
+    "pass": true
+  }
+]

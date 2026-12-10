@@ -10,41 +10,61 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-const toDate = (d) => (d instanceof Date ? d : new Date(`${d}`.length === 10 ? `${d}T00:00:00` : d));
+/**
+ * Tanggal dari Date / "YYYY-MM-DD" / ISO. Tanggal mustahil (mis. 2026-02-30, yang oleh JS digulirkan
+ * ke 2 Maret) dan nilai kosong menjadi null agar tampilan memakai "—" alih-alih tanggal salah atau "NaN".
+ */
+const toDate = (d) => {
+  if (d instanceof Date) return Number.isNaN(d.getTime()) ? null : d;
+  if (d === null || d === undefined || `${d}`.trim() === '') return null;
+  const s = `${d}`;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const x = new Date(m ? `${s}T00:00:00` : s);
+  if (Number.isNaN(x.getTime())) return null;
+  if (m && (x.getFullYear() !== +m[1] || x.getMonth() + 1 !== +m[2] || x.getDate() !== +m[3])) return null;
+  return x;
+};
+const NONE = '—';
 
 /** "2026-10-17" -> "17 Oktober 2026" */
 export const dateLong = (d) => {
   const x = toDate(d);
+  if (!x) return NONE;
   return `${x.getDate()} ${BULAN[x.getMonth()]} ${x.getFullYear()}`;
 };
 /** "2026-10-17" -> "Sabtu, 17 Oktober 2026" */
-export const dateDay = (d) => `${HARI[toDate(d).getDay()]}, ${dateLong(d)}`;
+export const dateDay = (d) => (toDate(d) ? `${HARI[toDate(d).getDay()]}, ${dateLong(d)}` : NONE);
 /** "2026-10-17" -> "17 Okt 2026" */
 export const dateShort = (d) => {
   const x = toDate(d);
+  if (!x) return NONE;
   return `${x.getDate()} ${BLN[x.getMonth()]} ${x.getFullYear()}`;
 };
 /** "2026-10-17" -> "17 Okt" */
 export const dayMonth = (d) => {
   const x = toDate(d);
+  if (!x) return NONE;
   return `${x.getDate()} ${BLN[x.getMonth()]}`;
 };
 
 /** "19.00" + 60 -> "19.00–20.00" */
 export const timeRange = (start, minutes = 60) => {
-  const [h, m] = `${start}`.split(/[.:]/).map(Number);
-  const end = h * 60 + (m || 0) + Number(minutes);
+  const [h, m] = `${start ?? ''}`.split(/[.:]/).map(Number);
+  const dur = Number(minutes);
+  // Jam atau durasi tidak valid: tampilkan jam mulai saja, jangan "NaN".
+  if (!Number.isFinite(h) || !Number.isFinite(dur) || `${start ?? ''}`.trim() === '') return `${start ?? ''}`;
+  const end = (((h * 60 + (m || 0) + dur) % 1440) + 1440) % 1440;
   const pad = (v) => String(v).padStart(2, '0');
-  return `${start}–${pad(Math.floor(end / 60) % 24)}.${pad(end % 60)}`;
+  return `${start}–${pad(Math.floor(end / 60))}.${pad(end % 60)}`;
 };
 
-/** "Garuda United" -> "GU" */
+/** "Garuda United" -> "GU". Aman untuk null dan emoji (huruf pertama diambil per code point, bukan per unit UTF-16). */
 export const initials = (name = '') =>
-  name
+  String(name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((w) => w[0])
+    .map((w) => Array.from(w)[0])
     .join('')
     .toUpperCase();
 

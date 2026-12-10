@@ -1,0 +1,800 @@
+[
+    {
+        "id": "WB-01",
+        "unit": "Jwt::issue\/verify",
+        "path": "P1 token valid -> klaim",
+        "expected": {
+            "user_id": 7,
+            "version": 3
+        },
+        "actual": {
+            "user_id": 7,
+            "version": 3
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-02",
+        "unit": "Jwt::verify",
+        "path": "P2 jumlah bagian != 3 -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-03",
+        "unit": "Jwt::verify",
+        "path": "P3 payload diubah -> signature salah",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-04",
+        "unit": "Jwt::verify",
+        "path": "P3 signature diubah -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-05",
+        "unit": "Jwt::verify",
+        "path": "P4 payload tanpa sub -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-06",
+        "unit": "Jwt::verify",
+        "path": "P5 token kedaluwarsa -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-07",
+        "unit": "validPassword",
+        "path": "8 karakter huruf+angka (batas bawah)",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-08",
+        "unit": "validPassword",
+        "path": "7 karakter (di bawah batas)",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-09",
+        "unit": "validPassword",
+        "path": "tanpa angka",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-10",
+        "unit": "validPassword",
+        "path": "tanpa huruf",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-11",
+        "unit": "validPassword",
+        "path": "bukan string (array)",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-12",
+        "unit": "validPhone",
+        "path": "format lokal 08xx",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-13",
+        "unit": "validPhone",
+        "path": "format +62 dengan spasi\/strip",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-14",
+        "unit": "validPhone",
+        "path": "terlalu pendek",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-15",
+        "unit": "validPhone",
+        "path": "mengandung huruf",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-16",
+        "unit": "validPhone",
+        "path": "terlalu panjang (>16 karakter)",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-17",
+        "unit": "RateLimit::clientIp",
+        "path": "P1 REMOTE_ADDR publik, XFF diabaikan",
+        "expected": "203.0.113.9",
+        "actual": "203.0.113.9",
+        "pass": true
+    },
+    {
+        "id": "WB-18",
+        "unit": "RateLimit::clientIp",
+        "path": "P2 proxy privat -> XFF paling kanan",
+        "expected": "8.8.8.8",
+        "actual": "8.8.8.8",
+        "pass": true
+    },
+    {
+        "id": "WB-19",
+        "unit": "RateLimit::clientIp",
+        "path": "P3 proxy CGNAT 100.64\/10 -> XFF",
+        "expected": "9.9.9.9",
+        "actual": "9.9.9.9",
+        "pass": true
+    },
+    {
+        "id": "WB-20",
+        "unit": "RateLimit::clientIp",
+        "path": "P4 XFF tidak valid -> REMOTE_ADDR",
+        "expected": "10.0.0.5",
+        "actual": "10.0.0.5",
+        "pass": true
+    },
+    {
+        "id": "WB-21",
+        "unit": "RateLimit::clientIp",
+        "path": "P5 tanpa alamat -> unknown",
+        "expected": "unknown",
+        "actual": "unknown",
+        "pass": true
+    },
+    {
+        "id": "WB-22",
+        "unit": "RateLimit::record",
+        "path": "hit bertambah dalam satu jendela",
+        "expected": [
+            1,
+            2,
+            3
+        ],
+        "actual": [
+            1,
+            2,
+            3
+        ],
+        "pass": true
+    },
+    {
+        "id": "WB-23",
+        "unit": "RateLimit::count",
+        "path": "subjek lain terpisah",
+        "expected": 0,
+        "actual": 0,
+        "pass": true
+    },
+    {
+        "id": "WB-24",
+        "unit": "RateLimit::count",
+        "path": "jendela kedaluwarsa -> 0",
+        "expected": 0,
+        "actual": 0,
+        "pass": true
+    },
+    {
+        "id": "WB-25",
+        "unit": "RateLimit::record",
+        "path": "jendela kedaluwarsa -> reset ke 1",
+        "expected": 1,
+        "actual": 1,
+        "pass": true
+    },
+    {
+        "id": "WB-26",
+        "unit": "parseSchedule",
+        "path": "rentang jam 16.00–18.00 -> slot sore",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                2
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                2
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-27",
+        "unit": "parseSchedule",
+        "path": "kata \"akhir pekan\" + \"pagi\"",
+        "expected": {
+            "days": [
+                5,
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "actual": {
+            "days": [
+                5,
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-28",
+        "unit": "parseSchedule",
+        "path": "rentang hari Senin-Jumat",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-29",
+        "unit": "parseSchedule",
+        "path": "jam tunggal 19.00",
+        "expected": {
+            "days": [
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-30",
+        "unit": "parseSchedule",
+        "path": "teks kosong",
+        "expected": {
+            "days": [],
+            "slots": []
+        },
+        "actual": {
+            "days": [],
+            "slots": []
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-31",
+        "unit": "scheduleOverlap",
+        "path": "P1 jadwal tidak diketahui -> 0.2 (netral)",
+        "expected": 0.2,
+        "actual": 0.2,
+        "pass": true
+    },
+    {
+        "id": "WB-32",
+        "unit": "scheduleOverlap",
+        "path": "P2 hari & jam sama -> 1.0",
+        "expected": 1,
+        "actual": 1,
+        "pass": true
+    },
+    {
+        "id": "WB-33",
+        "unit": "scheduleOverlap",
+        "path": "P3 hari sama, jam beda -> 0.3",
+        "expected": 0.3,
+        "actual": 0.3,
+        "pass": true
+    },
+    {
+        "id": "WB-34",
+        "unit": "scheduleOverlap",
+        "path": "P4 slot tidak diketahui -> faktor 0.7",
+        "expected": 0.35,
+        "actual": 0.35,
+        "pass": true
+    },
+    {
+        "id": "WB-35",
+        "unit": "scheduleOverlap",
+        "path": "P5 tidak ada hari yang sama -> 0",
+        "expected": 0,
+        "actual": 0,
+        "pass": true
+    },
+    {
+        "id": "WB-64",
+        "unit": "parseSchedule",
+        "path": "\"s\/d\" sebagai rentang hari",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                2
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                2
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-65",
+        "unit": "parseSchedule",
+        "path": "rentang melewati akhir pekan",
+        "expected": {
+            "days": [
+                0,
+                1,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-66",
+        "unit": "parseSchedule",
+        "path": "ejaan Jum'at dalam rentang",
+        "expected": {
+            "days": [
+                4,
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                4,
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-67",
+        "unit": "parseSchedule",
+        "path": "\"malam minggu\" = Sabtu malam",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-68",
+        "unit": "parseSchedule",
+        "path": "\"2 minggu sekali\" bukan hari Minggu",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-69",
+        "unit": "parseSchedule",
+        "path": "nominal uang bukan jam",
+        "expected": {
+            "days": [
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-70",
+        "unit": "parseSchedule",
+        "path": "jam lewat tengah malam",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true
+    },
+    {
+        "id": "WB-71",
+        "unit": "winChance",
+        "path": "ELO sama -> 50%",
+        "expected": 50,
+        "actual": 50,
+        "pass": true
+    },
+    {
+        "id": "WB-72",
+        "unit": "winChance",
+        "path": "unggul 400 poin -> 91%",
+        "expected": 91,
+        "actual": 91,
+        "pass": true
+    },
+    {
+        "id": "WB-73",
+        "unit": "winChance",
+        "path": "tertinggal 400 poin -> 9%",
+        "expected": 9,
+        "actual": 9,
+        "pass": true
+    },
+    {
+        "id": "WB-74",
+        "unit": "winChance",
+        "path": "simetris: A + B = 100",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-36",
+        "unit": "MatchRecommender::predict",
+        "path": "pasangan ideal -> skor >= 80",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-37",
+        "unit": "MatchRecommender::predict",
+        "path": "pasangan buruk -> skor <= 10",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-38",
+        "unit": "MatchRecommender::predict",
+        "path": "sama dengan rumus sigmoid(w·x+b)",
+        "expected": 0.9318,
+        "actual": 0.9318,
+        "pass": true
+    },
+    {
+        "id": "WB-39",
+        "unit": "MatchRecommender::predict",
+        "path": "monoton: selisih ELO naik -> skor turun",
+        "expected": [
+            0.9447,
+            0.8902,
+            0.7936,
+            0.6458
+        ],
+        "actual": [
+            0.9447,
+            0.8902,
+            0.7936,
+            0.6458
+        ],
+        "pass": true
+    },
+    {
+        "id": "WB-40",
+        "unit": "MatchRecommender::predict",
+        "path": "alasan maks. 3, catatan maks. 2",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-41",
+        "unit": "MatchRecommender::model",
+        "path": "berkas model tidak ada -> null (fallback ELO)",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-42",
+        "unit": "MatchRecommender::model",
+        "path": "fitur model tidak cocok -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-43",
+        "unit": "P::logoUrl",
+        "path": "logo kosong -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-44",
+        "unit": "P::logoUrl",
+        "path": "logo ada -> URL + versi",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-45",
+        "unit": "P::logoUrl",
+        "path": "logo berubah -> versi berubah",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-46",
+        "unit": "P::initials",
+        "path": "dua kata pertama",
+        "expected": "GU",
+        "actual": "GU",
+        "pass": true
+    },
+    {
+        "id": "WB-47",
+        "unit": "P::opponentContact",
+        "path": "P1 status final -> kontak disembunyikan",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-48",
+        "unit": "P::opponentContact",
+        "path": "P2 awalan 0 -> 62",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-49",
+        "unit": "P::opponentContact",
+        "path": "P3 awalan 8 -> 62",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-50",
+        "unit": "P::opponentContact",
+        "path": "P4 +62 dengan spasi",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-51",
+        "unit": "P::opponentContact",
+        "path": "P5 nomor terlalu pendek -> tanpa link WA",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-52",
+        "unit": "P::opponentContact",
+        "path": "P6 nomor kosong -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-53",
+        "unit": "normalizePhone",
+        "path": "P1 kosong \/ tanpa angka -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true
+    },
+    {
+        "id": "WB-54",
+        "unit": "normalizePhone",
+        "path": "P2 awalan 0 -> 62",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-55",
+        "unit": "normalizePhone",
+        "path": "P3 awalan 8 -> 62",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-56",
+        "unit": "normalizePhone",
+        "path": "P4 +62 dipertahankan",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true
+    },
+    {
+        "id": "WB-57",
+        "unit": "phoneTaken",
+        "path": "P1 nomor kosong -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-58",
+        "unit": "phoneTaken",
+        "path": "P2 nomor akun lain (format beda) -> true",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-59",
+        "unit": "phoneTaken",
+        "path": "P3 nomor milik sendiri -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true
+    },
+    {
+        "id": "WB-60",
+        "unit": "issueResetCode",
+        "path": "kode 6 angka",
+        "expected": 1,
+        "actual": 1,
+        "pass": true
+    },
+    {
+        "id": "WB-61",
+        "unit": "issueResetCode",
+        "path": "kode disimpan sebagai hash SHA-256",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-62",
+        "unit": "issueResetCode",
+        "path": "berlaku 15 menit",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    },
+    {
+        "id": "WB-63",
+        "unit": "resetCodeHash",
+        "path": "kode sama, akun beda -> hash beda",
+        "expected": true,
+        "actual": true,
+        "pass": true
+    }
+]

@@ -5,19 +5,25 @@ class AuthController
     /** Hash bcrypt acak untuk menyamakan waktu respons login saat email tidak terdaftar. */
     const DUMMY_HASH = '$2y$10$047SZJeRNpWUGouBkBkqK.vdkrXB3OJGfwN/kd7TUuIicn6zrslVW';
 
-    /** Nomor HP/WhatsApp Indonesia: 9-16 karakter angka, spasi, tanda hubung, atau awalan +. */
+    /**
+     * Nomor HP/WhatsApp: angka dengan pemisah spasi atau tanda hubung (bukan tab/baris baru), awalan + opsional,
+     * minimal 9 digit, dan maksimal 15 digit setelah dinormalisasi ke kode negara (batas E.164).
+     */
     public static function validPhone($value)
     {
-        return is_string($value) && preg_match('/^\+?[0-9][0-9\s-]{7,15}$/', trim($value)) && strlen(preg_replace('/\D+/', '', $value)) >= 9;
+        if (!is_string($value) || !preg_match('/^\+?[0-9][0-9 -]{7,18}$/', trim($value))) return false;
+        $digits = strlen(preg_replace('/\D+/', '', $value));
+        return $digits >= 9 && strlen((string) self::normalizePhone($value)) <= 15;
     }
 
     /**
-     * Bentuk kanonik nomor HP untuk cek duplikat: hanya angka, awalan 0 atau 8 menjadi 62.
-     * "0812-3456-7890", "+62 812 3456 7890", dan "6281234567890" dianggap nomor yang sama.
+     * Bentuk kanonik nomor HP untuk cek duplikat: hanya angka, awalan internasional 00 dibuang,
+     * awalan 0 atau 8 menjadi 62. "0812-3456-7890", "+62 812 3456 7890", "0062 812..." dianggap sama.
      */
     public static function normalizePhone($value)
     {
-        $digits = preg_replace('/\D+/', '', (string) $value);
+        $digits = preg_replace('/\D+/', '', is_scalar($value) ? (string) $value : '');
+        if (str_starts_with($digits, '00')) $digits = substr($digits, 2);
         if ($digits === '') return null;
         if ($digits[0] === '0') return '62' . substr($digits, 1);
         if ($digits[0] === '8') return '62' . $digits;
@@ -32,9 +38,16 @@ class AuthController
         return (bool) Database::one("SELECT id FROM users WHERE phone_normalized=? AND id<>? AND status<>'deleted' LIMIT 1", [$normalized, (int) $exceptUserId]);
     }
 
+    /** Pesan aturan kata sandi (dipakai registrasi, atur ulang, dan ganti sandi). */
+    const PASSWORD_RULE = 'Minimal 8 dan maksimal 72 karakter, termasuk huruf dan angka.';
+
+    /**
+     * 8-72 byte, berisi huruf dan angka. Batas 72 karena bcrypt (password_hash) diam-diam
+     * mengabaikan byte setelah ke-72, sehingga sandi lebih panjang tidak benar-benar diperiksa utuh.
+     */
     private static function validPassword($value)
     {
-        return is_string($value) && preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $value);
+        return is_string($value) && strlen($value) <= 72 && preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $value);
     }
 
     /** Masa berlaku dan batas salah input kode atur ulang kata sandi. */
@@ -123,7 +136,7 @@ class AuthController
         if ($name === '' || mb_strlen($name) > 100) $errors['name'] = 'Nama wajib diisi (maksimal 100 karakter).';
         if ($role === 'team' && ($teamName === '' || mb_strlen($teamName) > 100)) $errors['team_name'] = 'Nama tim wajib diisi (maksimal 100 karakter).';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) $errors['email'] = 'Format email tidak valid.';
-        if (!self::validPassword($password)) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
+        if (!self::validPassword($password)) $errors['password'] = self::PASSWORD_RULE;
         // UC-01: nomor HP wajib untuk tim karena dipakai lawan untuk koordinasi via WhatsApp.
         $phoneInput = is_string($body['phone'] ?? null) ? trim($body['phone']) : '';
         if ($role === 'team' && $phoneInput === '') $errors['phone'] = 'Nomor HP/WhatsApp wajib diisi.';
@@ -288,7 +301,7 @@ class AuthController
         $errors = [];
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Masukkan email yang valid.';
         if (!preg_match('/^\d{6}$/', $code)) $errors['code'] = 'Kode terdiri dari 6 angka.';
-        if (!self::validPassword($password)) $errors['password'] = 'Minimal 8 karakter, termasuk huruf dan angka.';
+        if (!self::validPassword($password)) $errors['password'] = self::PASSWORD_RULE;
         if ($errors) Http::fail(422, 'Periksa kembali data yang diisi.', $errors);
 
         $invalid = 'Kode tidak valid atau sudah kedaluwarsa. Minta kode baru.';
@@ -329,8 +342,8 @@ class AuthController
     {
         $user = Auth::require(false);
         $body = Http::body();
-        if (!password_verify($body['current_password'] ?? '', $user['password'])) Http::fail(422, 'Kata sandi saat ini salah.', ['current_password' => 'Kata sandi saat ini salah.']);
-        if (!self::validPassword($body['new_password'] ?? null)) Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['new_password' => 'Minimal 8 karakter, termasuk huruf dan angka.']);
+        if (!password_verify(Http::text($body, 'current_password'), $user['password'])) Http::fail(422, 'Kata sandi saat ini salah.', ['current_password' => 'Kata sandi saat ini salah.']);
+        if (!self::validPassword($body['new_password'] ?? null)) Http::fail(422, 'Kata sandi baru tidak memenuhi syarat.', ['new_password' => self::PASSWORD_RULE]);
         Database::run('UPDATE users SET password=?,auth_token_version=auth_token_version+1 WHERE id=?', [password_hash($body['new_password'],PASSWORD_DEFAULT),$user['id']]);
         Database::run('UPDATE auth_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL', [$user['id']]);
         return ['message' => 'Kata sandi diperbarui. Silakan masuk kembali.'];

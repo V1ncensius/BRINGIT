@@ -1,0 +1,1643 @@
+[
+    {
+        "id": "EU-PH-01",
+        "unit": "validPhone",
+        "scenario": "9 digit (batas bawah): \"081234567\"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-02",
+        "unit": "validPhone",
+        "scenario": "8 digit: \"08123456\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-03",
+        "unit": "validPhone",
+        "scenario": "+ dan 15 digit: \"+628123456789012\"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-04",
+        "unit": "validPhone",
+        "scenario": "16 digit lokal (17 digit setelah 62, > E.164): \"0812345678901234\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-05",
+        "unit": "validPhone",
+        "scenario": "14 digit lokal = 15 digit setelah 62 (batas E.164): \"08123456789012\"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-06",
+        "unit": "validPhone",
+        "scenario": "15 digit lokal = 16 digit setelah 62: \"081234567890123\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-07",
+        "unit": "validPhone",
+        "scenario": "17 digit: \"08123456789012345\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-08",
+        "unit": "validPhone",
+        "scenario": "string kosong: \"\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-09",
+        "unit": "validPhone",
+        "scenario": "spasi saja: \"         \"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-10",
+        "unit": "validPhone",
+        "scenario": "strip saja: \"----------\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-11",
+        "unit": "validPhone",
+        "scenario": "hanya +: \"+\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-12",
+        "unit": "validPhone",
+        "scenario": "++ ganda: \"++6281234567\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-13",
+        "unit": "validPhone",
+        "scenario": "baris baru di tengah: \"0812\\n34567890\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-14",
+        "unit": "validPhone",
+        "scenario": "angka Arab-Indic: \"٠٨١٢٣٤٥٦٧٨٩\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-15",
+        "unit": "validPhone",
+        "scenario": "angka lebar penuh: \"０８１２３４５６７８９\"",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-16",
+        "unit": "validPhone",
+        "scenario": "spasi di tepi (dipangkas): \" 081234567890 \"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-17",
+        "unit": "validPhone",
+        "scenario": "spasi pemisah: \"0812 3456 7890\"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-18",
+        "unit": "validPhone",
+        "scenario": "strip pemisah: \"62-812-3456-7890\"",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-19",
+        "unit": "validPhone",
+        "scenario": "tipe null tidak menimbulkan error",
+        "expected": "ok",
+        "actual": "ok",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-20",
+        "unit": "validPhone",
+        "scenario": "tipe integer tidak menimbulkan error",
+        "expected": "ok",
+        "actual": "ok",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-21",
+        "unit": "validPhone",
+        "scenario": "tipe array tidak menimbulkan error",
+        "expected": "ok",
+        "actual": "ok",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-22",
+        "unit": "validPhone",
+        "scenario": "tipe float tidak menimbulkan error",
+        "expected": "ok",
+        "actual": "ok",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-23",
+        "unit": "normalizePhone",
+        "scenario": "\"0812-3456-7890\" -> \"6281234567890\"",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-24",
+        "unit": "normalizePhone",
+        "scenario": "\"+62 812 3456 7890\" -> \"6281234567890\"",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-25",
+        "unit": "normalizePhone",
+        "scenario": "\"6281234567890\" -> \"6281234567890\"",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-26",
+        "unit": "normalizePhone",
+        "scenario": "\"812 3456 7890\" -> \"6281234567890\"",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-27",
+        "unit": "normalizePhone",
+        "scenario": "\"(0812) 3456.7890\" -> \"6281234567890\"",
+        "expected": "6281234567890",
+        "actual": "6281234567890",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-28",
+        "unit": "normalizePhone",
+        "scenario": "\"00628123456789\" -> \"628123456789\"",
+        "expected": "628123456789",
+        "actual": "628123456789",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-29",
+        "unit": "normalizePhone",
+        "scenario": "\"abc\" -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-30",
+        "unit": "normalizePhone",
+        "scenario": "\"\" -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-31",
+        "unit": "normalizePhone",
+        "scenario": "\"0\" -> \"62\"",
+        "expected": "62",
+        "actual": "62",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-32",
+        "unit": "normalizePhone",
+        "scenario": "\"+1 202 555 0100\" -> \"12025550100\"",
+        "expected": "12025550100",
+        "actual": "12025550100",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-33",
+        "unit": "normalizePhone",
+        "scenario": "properti: 500 nomor acak x 6 variasi penulisan -> 1 bentuk kanonik",
+        "expected": 500,
+        "actual": 500,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PH-34",
+        "unit": "normalizePhone",
+        "scenario": "array tidak menimbulkan fatal error",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-01",
+        "unit": "validPassword",
+        "scenario": "8 karakter huruf+angka",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-02",
+        "unit": "validPassword",
+        "scenario": "7 karakter",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-03",
+        "unit": "validPassword",
+        "scenario": "1.000 karakter (> 72)",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-04",
+        "unit": "validPassword",
+        "scenario": "tepat 72 karakter",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-05",
+        "unit": "validPassword",
+        "scenario": "73 karakter",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-06",
+        "unit": "validPassword",
+        "scenario": "huruf besar + angka",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-07",
+        "unit": "validPassword",
+        "scenario": "spasi + huruf + angka",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-08",
+        "unit": "validPassword",
+        "scenario": "huruf Kiril (non-ASCII)",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-09",
+        "unit": "validPassword",
+        "scenario": "angka saja",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-10",
+        "unit": "validPassword",
+        "scenario": "huruf saja",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-11",
+        "unit": "validPassword",
+        "scenario": "mengandung byte null",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-12",
+        "unit": "validPassword",
+        "scenario": "tipe null -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-13",
+        "unit": "validPassword",
+        "scenario": "tipe integer -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-14",
+        "unit": "validPassword",
+        "scenario": "tipe array -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-15",
+        "unit": "validPassword",
+        "scenario": "tipe boolean -> false",
+        "expected": false,
+        "actual": false,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PW-16",
+        "unit": "password_hash",
+        "scenario": "sifat bcrypt: byte setelah ke-72 diabaikan (karena itu sandi dibatasi 72)",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": "sandi > 72 byte dipotong diam-diam"
+    },
+    {
+        "id": "EU-RC-01",
+        "unit": "issueResetCode",
+        "scenario": "300 kode: semuanya 6 angka (termasuk awalan 0)",
+        "expected": 300,
+        "actual": 300,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-RC-02",
+        "unit": "issueResetCode",
+        "scenario": "300 kode: >= 295 unik (acak kriptografis)",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": "300 unik"
+    },
+    {
+        "id": "EU-RC-03",
+        "unit": "issueResetCode",
+        "scenario": "hanya kode terakhir yang berlaku (baris tunggal per akun)",
+        "expected": 1,
+        "actual": 1,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-RC-04",
+        "unit": "issueResetCode",
+        "scenario": "kode terbit ulang mereset hitungan salah ke 0",
+        "expected": 0,
+        "actual": 0,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-RC-05",
+        "unit": "resetCodeHash",
+        "scenario": "hash deterministik",
+        "expected": "8ebfecb8af0ab429ebf5ca00a9946944d87885c9c38525210a4fcbd57d13a156",
+        "actual": "8ebfecb8af0ab429ebf5ca00a9946944d87885c9c38525210a4fcbd57d13a156",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-RC-06",
+        "unit": "resetCodeHash",
+        "scenario": "'000123' berbeda dengan '123'",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-01",
+        "unit": "parseSchedule",
+        "scenario": "huruf besar semua: \"SENIN-JUMAT MALAM\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-02",
+        "unit": "parseSchedule",
+        "scenario": "rentang satu minggu penuh: \"senin - minggu\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-03",
+        "unit": "parseSchedule",
+        "scenario": "rentang melewati akhir pekan 2 hari: \"Minggu-Senin\"",
+        "expected": {
+            "days": [
+                0,
+                6
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                0,
+                6
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-04",
+        "unit": "parseSchedule",
+        "scenario": "rentang hari yang sama: \"Sabtu-Sabtu\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-05",
+        "unit": "parseSchedule",
+        "scenario": "dua rentang sekaligus: \"Senin-Rabu & Jumat-Minggu 19.00\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-06",
+        "unit": "parseSchedule",
+        "scenario": "setiap hari: \"setiap hari pagi\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-07",
+        "unit": "parseSchedule",
+        "scenario": "hari kerja: \"hari kerja malam\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-08",
+        "unit": "parseSchedule",
+        "scenario": "Ahad = Minggu: \"Ahad pagi\"",
+        "expected": {
+            "days": [
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "actual": {
+            "days": [
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-09",
+        "unit": "parseSchedule",
+        "scenario": "kata mirip hari (bukan kata utuh): \"Seninan\"",
+        "expected": {
+            "days": [],
+            "slots": []
+        },
+        "actual": {
+            "days": [],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-10",
+        "unit": "parseSchedule",
+        "scenario": "'rabu' di dalam kata lain: \"Rabuk\"",
+        "expected": {
+            "days": [],
+            "slots": []
+        },
+        "actual": {
+            "days": [],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-11",
+        "unit": "parseSchedule",
+        "scenario": "'siang' di dalam kata lain: \"persiangan\"",
+        "expected": {
+            "days": [],
+            "slots": []
+        },
+        "actual": {
+            "days": [],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-12",
+        "unit": "parseSchedule",
+        "scenario": "rentang jam hampir 24 jam: \"Sabtu 00.00-23.59\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-13",
+        "unit": "parseSchedule",
+        "scenario": "rentang < 1 jam: \"Sabtu 23.00-23.30\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-14",
+        "unit": "parseSchedule",
+        "scenario": "jam tidak valid 25.00: \"Sabtu 25.00\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-15",
+        "unit": "parseSchedule",
+        "scenario": "menit tidak valid 19.75: \"Sabtu 19.75\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-16",
+        "unit": "parseSchedule",
+        "scenario": "harga Rupiah bukan jam: \"Rp 150.000 per jam, Sabtu\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-17",
+        "unit": "parseSchedule",
+        "scenario": "'s.d.' pada rentang jam: \"Sabtu 19.00 s.d. 21.00\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-18",
+        "unit": "parseSchedule",
+        "scenario": "kata 'hingga': \"Senin hingga Kamis\"",
+        "expected": {
+            "days": [
+                0,
+                1,
+                2,
+                3
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                0,
+                1,
+                2,
+                3
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-19",
+        "unit": "parseSchedule",
+        "scenario": "emoji di sekitar teks: \"🏆⚽ Sabtu 19.00 🔥\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-20",
+        "unit": "parseSchedule",
+        "scenario": "baris baru: \"Sabtu\\n19.00\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": [
+                3
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-21",
+        "unit": "parseSchedule",
+        "scenario": "'minggu ini' = pekan: \"Minggu ini libur, main Sabtu\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-22",
+        "unit": "parseSchedule",
+        "scenario": "'seminggu' = pekan: \"seminggu 2x, Rabu\"",
+        "expected": {
+            "days": [
+                2
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                2
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-23",
+        "unit": "parseSchedule",
+        "scenario": "'minggu depan' = pekan: \"Minggu depan Sabtu\"",
+        "expected": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "actual": {
+            "days": [
+                5
+            ],
+            "slots": []
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-24",
+        "unit": "parseSchedule",
+        "scenario": "'setiap Minggu' = hari Minggu: \"setiap Minggu pagi\"",
+        "expected": {
+            "days": [
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "actual": {
+            "days": [
+                6
+            ],
+            "slots": [
+                0
+            ]
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-25",
+        "unit": "parseSchedule",
+        "scenario": "masukan null tidak fatal",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-26",
+        "unit": "parseSchedule",
+        "scenario": "masukan angka tidak fatal",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-27",
+        "unit": "parseSchedule",
+        "scenario": "masukan array tidak fatal",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-SC-28",
+        "unit": "parseSchedule",
+        "scenario": "teks 100 KB selesai < 500 ms",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": "6.0 ms"
+    },
+    {
+        "id": "EU-SC-29",
+        "unit": "parseSchedule",
+        "scenario": "properti: 2000 teks acak -> hari 0..6 & slot 0..3, terurut, unik",
+        "expected": 2000,
+        "actual": 2000,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-OV-01",
+        "unit": "scheduleOverlap",
+        "scenario": "properti: simetris overlap(a,b) = overlap(b,a) untuk 1.000 pasangan",
+        "expected": 1000,
+        "actual": 1000,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-OV-02",
+        "unit": "scheduleOverlap",
+        "scenario": "properti: nilai selalu 0..1 untuk 1.000 pasangan",
+        "expected": 1000,
+        "actual": 1000,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-OV-03",
+        "unit": "scheduleOverlap",
+        "scenario": "properti: jadwal dengan dirinya sendiri = 1 (atau 0.7 tanpa jam, 0.2 tanpa hari)",
+        "expected": 400,
+        "actual": 400,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-OV-04",
+        "unit": "scheduleOverlap",
+        "scenario": "dua jadwal kosong -> 0.2 (netral)",
+        "expected": 0.2,
+        "actual": 0.2,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-01",
+        "unit": "predict",
+        "scenario": "selisih ELO 100 juta poin -> skor 0, tanpa overflow\/NaN",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-02",
+        "unit": "predict",
+        "scenario": "fitur negatif ekstrem (elo_gap -1e6) -> probabilitas tetap 0..1",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-03",
+        "unit": "predict",
+        "scenario": "fitur hilang (array kosong) tidak fatal",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": "ok"
+    },
+    {
+        "id": "EU-AI-04",
+        "unit": "predict",
+        "scenario": "properti: monoton sesuai tanda bobot (9 fitur x 100 vektor acak)",
+        "expected": 900,
+        "actual": 900,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-05",
+        "unit": "predict",
+        "scenario": "properti: 1.000 vektor acak -> skor 0..100, alasan <= 3, catatan <= 2, tidak tumpang tindih",
+        "expected": 1000,
+        "actual": 1000,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-06",
+        "unit": "features",
+        "scenario": "level tak dikenal & kota beda huruf\/spasi -> level_diff 0, same_city 1",
+        "expected": [
+            0,
+            1
+        ],
+        "actual": [
+            0,
+            1
+        ],
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-07",
+        "unit": "features",
+        "scenario": "statistik kosong memakai nilai netral (accept 0.5, cancel 0)",
+        "expected": [
+            0.5,
+            0
+        ],
+        "actual": [
+            0.5,
+            0
+        ],
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-08",
+        "unit": "teamStats",
+        "scenario": "daftar tim kosong -> []",
+        "expected": [],
+        "actual": [],
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-09",
+        "unit": "teamStats",
+        "scenario": "tim tidak ada -> nilai awal Laplace (accept 0.5)",
+        "expected": 0.5,
+        "actual": 0.5,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-AI-10",
+        "unit": "teamStats",
+        "scenario": "id duplikat & string dinormalisasi",
+        "expected": 1,
+        "actual": 1,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-01",
+        "unit": "winChance",
+        "scenario": "ELO 1000 vs 1000 -> 50%",
+        "expected": 50,
+        "actual": 50,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-02",
+        "unit": "winChance",
+        "scenario": "ELO 1000 vs 1001 -> 50%",
+        "expected": 50,
+        "actual": 50,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-03",
+        "unit": "winChance",
+        "scenario": "ELO 2000 vs 0 -> 100%",
+        "expected": 100,
+        "actual": 100,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-04",
+        "unit": "winChance",
+        "scenario": "ELO 0 vs 2000 -> 0%",
+        "expected": 0,
+        "actual": 0,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-05",
+        "unit": "winChance",
+        "scenario": "ELO 100000 vs -100000 -> 100%",
+        "expected": 100,
+        "actual": 100,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-06",
+        "unit": "winChance",
+        "scenario": "ELO -500 vs -500 -> 50%",
+        "expected": 50,
+        "actual": 50,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-07",
+        "unit": "winChance",
+        "scenario": "ELO 1200 vs 1000 -> 76%",
+        "expected": 76,
+        "actual": 76,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-08",
+        "unit": "winChance",
+        "scenario": "ELO 1000 vs 1200 -> 24%",
+        "expected": 24,
+        "actual": 24,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-09",
+        "unit": "winChance",
+        "scenario": "ELO berupa string '1200' vs '1000'",
+        "expected": 76,
+        "actual": 76,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-WC-10",
+        "unit": "winChance",
+        "scenario": "properti: 1.000 pasangan acak -> 0..100, A+B≈100, ELO lebih tinggi tidak pernah lebih kecil peluangnya",
+        "expected": 1000,
+        "actual": 1000,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-01",
+        "unit": "Jwt::verify",
+        "scenario": "string kosong -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-02",
+        "unit": "Jwt::verify",
+        "scenario": "dua titik -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-03",
+        "unit": "Jwt::verify",
+        "scenario": "empat bagian -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-04",
+        "unit": "Jwt::verify",
+        "scenario": "spasi di akhir -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-05",
+        "unit": "Jwt::verify",
+        "scenario": "spasi di awal -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-06",
+        "unit": "Jwt::verify",
+        "scenario": "signature huruf besar -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-07",
+        "unit": "Jwt::verify",
+        "scenario": "padding = ditambahkan -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-08",
+        "unit": "Jwt::verify",
+        "scenario": "token 100 KB -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-09",
+        "unit": "Jwt::verify",
+        "scenario": "null -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-10",
+        "unit": "Jwt::verify",
+        "scenario": "signature base64 standar (+\/) bukan url-safe -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-11",
+        "unit": "Jwt::verify",
+        "scenario": "token sah -> klaim benar",
+        "expected": {
+            "user_id": 42,
+            "version": 7
+        },
+        "actual": {
+            "user_id": 42,
+            "version": 7
+        },
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-12",
+        "unit": "Jwt::issue",
+        "scenario": "user id 0 -> token ditolak saat verifikasi (sub kosong)",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-13",
+        "unit": "Jwt::issue",
+        "scenario": "user id string \"42abc\" -> sub 42",
+        "expected": 42,
+        "actual": 42,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-JW-14",
+        "unit": "Jwt::verify",
+        "scenario": "properti: 500 mutasi 1 karakter acak -> semuanya ditolak",
+        "expected": 500,
+        "actual": 500,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-01",
+        "unit": "RateLimit::clientIp",
+        "scenario": "proxy lokal + XFF publik",
+        "expected": "203.0.113.5",
+        "actual": "203.0.113.5",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-02",
+        "unit": "RateLimit::clientIp",
+        "scenario": "XFF berantai -> entri terakhir",
+        "expected": "203.0.113.5",
+        "actual": "203.0.113.5",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-03",
+        "unit": "RateLimit::clientIp",
+        "scenario": "XFF bukan IP -> REMOTE_ADDR",
+        "expected": "127.0.0.1",
+        "actual": "127.0.0.1",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-04",
+        "unit": "RateLimit::clientIp",
+        "scenario": "XFF kosong",
+        "expected": "127.0.0.1",
+        "actual": "127.0.0.1",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-05",
+        "unit": "RateLimit::clientIp",
+        "scenario": "XFF IPv6",
+        "expected": "2001:db8::1",
+        "actual": "2001:db8::1",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-06",
+        "unit": "RateLimit::clientIp",
+        "scenario": "REMOTE_ADDR publik -> XFF diabaikan (anti spoof)",
+        "expected": "8.8.8.8",
+        "actual": "8.8.8.8",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-07",
+        "unit": "RateLimit::clientIp",
+        "scenario": "proxy CGNAT 100.64\/10 dipercaya",
+        "expected": "203.0.113.9",
+        "actual": "203.0.113.9",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-08",
+        "unit": "RateLimit::clientIp",
+        "scenario": "REMOTE_ADDR kosong",
+        "expected": "203.0.113.9",
+        "actual": "203.0.113.9",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-09",
+        "unit": "RateLimit::clientIp",
+        "scenario": "semua kosong -> unknown",
+        "expected": "unknown",
+        "actual": "unknown",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-IP-10",
+        "unit": "RateLimit::clientIp",
+        "scenario": "XFF diakhiri koma",
+        "expected": "127.0.0.1",
+        "actual": "127.0.0.1",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-01",
+        "unit": "P::initials",
+        "scenario": "\"Garuda United FC\" -> 'GU'",
+        "expected": "GU",
+        "actual": "GU",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-02",
+        "unit": "P::initials",
+        "scenario": "\"\" -> ''",
+        "expected": "",
+        "actual": "",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-03",
+        "unit": "P::initials",
+        "scenario": "\"   \" -> ''",
+        "expected": "",
+        "actual": "",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-04",
+        "unit": "P::initials",
+        "scenario": "\"é\" -> 'É'",
+        "expected": "É",
+        "actual": "É",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-05",
+        "unit": "P::initials",
+        "scenario": "nama \"ʕ•ᴥ•ʔ tim\" tidak fatal & UTF-8 valid",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-06",
+        "unit": "P::initials",
+        "scenario": "nama \"🏆 Juara\" tidak fatal & UTF-8 valid",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-07",
+        "unit": "P::initials",
+        "scenario": "\"a\" -> 'A'",
+        "expected": "A",
+        "actual": "A",
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-08",
+        "unit": "P::sportId",
+        "scenario": "nama cabang tidak ada -> 0\/null",
+        "expected": true,
+        "actual": true,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-09",
+        "unit": "P::sportId",
+        "scenario": "id numerik string -> sama",
+        "expected": 1,
+        "actual": 1,
+        "pass": true,
+        "note": ""
+    },
+    {
+        "id": "EU-PR-10",
+        "unit": "P::logoUrl",
+        "scenario": "tanpa logo -> null",
+        "expected": null,
+        "actual": null,
+        "pass": true,
+        "note": ""
+    }
+]

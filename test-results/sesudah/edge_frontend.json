@@ -1,0 +1,894 @@
+[
+  {
+    "id": "EF-FMT-01",
+    "unit": "num",
+    "scenario": "NaN -> \"0\"",
+    "expected": "0",
+    "actual": "0",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-02",
+    "unit": "num",
+    "scenario": "undefined -> \"0\"",
+    "expected": "0",
+    "actual": "0",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-03",
+    "unit": "num",
+    "scenario": "string 'abc' -> \"0\"",
+    "expected": "0",
+    "actual": "0",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-04",
+    "unit": "num",
+    "scenario": "string '1234' -> \"1.234\"",
+    "expected": "1.234",
+    "actual": "1.234",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-05",
+    "unit": "num",
+    "scenario": "-0.4 dibulatkan -> \"-0\" atau \"0\"",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-06",
+    "unit": "num",
+    "scenario": "1e21 tidak melempar error",
+    "expected": "ok",
+    "actual": "ok",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-07",
+    "unit": "num",
+    "scenario": "Infinity -> \"∞\" (bukan error)",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-08",
+    "unit": "rupiah",
+    "scenario": "-49000 -> \"Rp-49.000\"",
+    "expected": "Rp-49.000",
+    "actual": "Rp-49.000",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-09",
+    "unit": "rupiah",
+    "scenario": "null -> \"Rp0\"",
+    "expected": "Rp0",
+    "actual": "Rp0",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-10",
+    "unit": "rupiah",
+    "scenario": "49999.5 dibulatkan -> \"Rp50.000\"",
+    "expected": "Rp50.000",
+    "actual": "Rp50.000",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-11",
+    "unit": "dateLong",
+    "scenario": "'2026-10-17' -> '17 Oktober 2026'",
+    "expected": "17 Oktober 2026",
+    "actual": "17 Oktober 2026",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-12",
+    "unit": "dateLong",
+    "scenario": "tahun kabisat 2028-02-29",
+    "expected": "29 Februari 2028",
+    "actual": "29 Februari 2028",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-13",
+    "unit": "dateLong",
+    "scenario": "tanggal mustahil '2026-02-30' tidak ditampilkan sebagai 2 Maret",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "—"
+  },
+  {
+    "id": "EF-FMT-14",
+    "unit": "dateLong",
+    "scenario": "string kosong tidak menampilkan 'NaN'",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "—"
+  },
+  {
+    "id": "EF-FMT-15",
+    "unit": "dateLong",
+    "scenario": "null tidak menampilkan 'NaN'",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "—"
+  },
+  {
+    "id": "EF-FMT-16",
+    "unit": "dateLong",
+    "scenario": "objek Date diterima",
+    "expected": "1 Januari 2027",
+    "actual": "1 Januari 2027",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-17",
+    "unit": "dateLong",
+    "scenario": "tanggal-waktu ISO lengkap",
+    "expected": "17 Oktober 2026",
+    "actual": "17 Oktober 2026",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-18",
+    "unit": "dateDay",
+    "scenario": "'2026-10-17' -> Sabtu",
+    "expected": "Sabtu, 17 Oktober 2026",
+    "actual": "Sabtu, 17 Oktober 2026",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-19",
+    "unit": "dateShort",
+    "scenario": "'2026-12-31' -> '31 Des 2026'",
+    "expected": "31 Des 2026",
+    "actual": "31 Des 2026",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-20",
+    "unit": "dayMonth",
+    "scenario": "'2026-01-01' -> '1 Jan'",
+    "expected": "1 Jan",
+    "actual": "1 Jan",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-21",
+    "unit": "timeRange",
+    "scenario": "'19.00'+60 -> '19.00–20.00'",
+    "expected": "19.00–20.00",
+    "actual": "19.00–20.00",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-22",
+    "unit": "timeRange",
+    "scenario": "melewati tengah malam '23.30'+60 -> '23.30–00.30'",
+    "expected": "23.30–00.30",
+    "actual": "23.30–00.30",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-23",
+    "unit": "timeRange",
+    "scenario": "format titik dua '19:00'+90",
+    "expected": "19:00–20.30",
+    "actual": "19:00–20.30",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-24",
+    "unit": "timeRange",
+    "scenario": "durasi string '45'",
+    "expected": "19.00–19.45",
+    "actual": "19.00–19.45",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-25",
+    "unit": "timeRange",
+    "scenario": "durasi 0 -> jam sama",
+    "expected": "19.00–19.00",
+    "actual": "19.00–19.00",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-26",
+    "unit": "timeRange",
+    "scenario": "jam kosong tidak menampilkan 'NaN'",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-27",
+    "unit": "timeRange",
+    "scenario": "durasi bukan angka tidak menampilkan 'NaN'",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "19.00"
+  },
+  {
+    "id": "EF-FMT-28",
+    "unit": "timeRange",
+    "scenario": "durasi negatif tidak menghasilkan jam negatif",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "00.15–23.45"
+  },
+  {
+    "id": "EF-FMT-29",
+    "unit": "initials",
+    "scenario": "'Garuda United FC' -> 'GU'",
+    "expected": "GU",
+    "actual": "GU",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-30",
+    "unit": "initials",
+    "scenario": "spasi berlebih '  a   b  ' -> 'AB'",
+    "expected": "AB",
+    "actual": "AB",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-31",
+    "unit": "initials",
+    "scenario": "string kosong -> ''",
+    "expected": "",
+    "actual": "",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-32",
+    "unit": "initials",
+    "scenario": "null tidak melempar error",
+    "expected": "ok",
+    "actual": "ok",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-33",
+    "unit": "initials",
+    "scenario": "nama diawali emoji tidak menghasilkan karakter rusak",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "\"🏆J\""
+  },
+  {
+    "id": "EF-FMT-34",
+    "unit": "initials",
+    "scenario": "huruf beraksen 'émile ödegaard' -> 'ÉÖ'",
+    "expected": "ÉÖ",
+    "actual": "ÉÖ",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-FMT-35",
+    "unit": "cx",
+    "scenario": "nilai falsy dibuang",
+    "expected": "a c",
+    "actual": "a c",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-01",
+    "unit": "expectedScore",
+    "scenario": "rating sama -> 0.5",
+    "expected": 0.5,
+    "actual": 0.5,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-02",
+    "unit": "expectedScore",
+    "scenario": "selisih 400 -> 0.909",
+    "expected": 0.909,
+    "actual": 0.909,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-03",
+    "unit": "expectedScore",
+    "scenario": "selisih ekstrem 100.000 -> 1 (tanpa NaN)",
+    "expected": 1,
+    "actual": 1,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-04",
+    "unit": "expectedScore",
+    "scenario": "selisih ekstrem -100.000 -> mendekati 0 (tanpa NaN)",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-05",
+    "unit": "expectedScore",
+    "scenario": "properti: E(a,b) + E(b,a) = 1 untuk 2.000 pasangan",
+    "expected": 2000,
+    "actual": 2000,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-06",
+    "unit": "calcElo",
+    "scenario": "properti: zero-sum & |delta| <= K untuk 2.000 laga acak",
+    "expected": 2000,
+    "actual": 2000,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-07",
+    "unit": "calcElo",
+    "scenario": "K = 0 -> rating tidak berubah",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-08",
+    "unit": "calcElo",
+    "scenario": "seri antar rating sama -> 0",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-09",
+    "unit": "calcElo",
+    "scenario": "favorit 3000 menang lawan 0 -> +0",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-10",
+    "unit": "calcElo",
+    "scenario": "underdog 0 menang lawan 3000 -> +32",
+    "expected": 32,
+    "actual": 32,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-11",
+    "unit": "calcElo",
+    "scenario": "skor NaN tidak menghasilkan rating NaN",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-12",
+    "unit": "eloGapLabel",
+    "scenario": "selisih 50 -> Seimbang",
+    "expected": "Seimbang",
+    "actual": "Seimbang",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-13",
+    "unit": "eloGapLabel",
+    "scenario": "selisih -50 -> Seimbang",
+    "expected": "Seimbang",
+    "actual": "Seimbang",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-14",
+    "unit": "eloGapLabel",
+    "scenario": "selisih 51 -> Menantang",
+    "expected": "Menantang",
+    "actual": "Menantang",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-15",
+    "unit": "eloGapLabel",
+    "scenario": "selisih -120 -> Menantang",
+    "expected": "Menantang",
+    "actual": "Menantang",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-16",
+    "unit": "eloGapLabel",
+    "scenario": "selisih 121 -> Jauh berbeda",
+    "expected": "Jauh berbeda",
+    "actual": "Jauh berbeda",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-17",
+    "unit": "eloGapLabel",
+    "scenario": "selisih 0 -> Seimbang",
+    "expected": "Seimbang",
+    "actual": "Seimbang",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-18",
+    "unit": "eloGapLabel",
+    "scenario": "selisih 1000000000 -> Jauh berbeda",
+    "expected": "Jauh berbeda",
+    "actual": "Jauh berbeda",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-ELO-19",
+    "unit": "eloGapLabel",
+    "scenario": "NaN tidak melempar error",
+    "expected": "ok",
+    "actual": "ok",
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-01",
+    "unit": "parseSchedule",
+    "scenario": "null -> kosong",
+    "expected": {
+      "days": [],
+      "slots": []
+    },
+    "actual": {
+      "days": [],
+      "slots": []
+    },
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-02",
+    "unit": "parseSchedule",
+    "scenario": "angka 123 -> kosong",
+    "expected": {
+      "days": [],
+      "slots": []
+    },
+    "actual": {
+      "days": [],
+      "slots": []
+    },
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-03",
+    "unit": "parseSchedule",
+    "scenario": "'malam minggu' = Sabtu malam",
+    "expected": {
+      "days": [
+        5
+      ],
+      "slots": [
+        3
+      ]
+    },
+    "actual": {
+      "days": [
+        5
+      ],
+      "slots": [
+        3
+      ]
+    },
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-04",
+    "unit": "parseSchedule",
+    "scenario": "'Kamis-Selasa' melewati akhir pekan",
+    "expected": {
+      "days": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "slots": []
+    },
+    "actual": {
+      "days": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "slots": []
+    },
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-05",
+    "unit": "parseSchedule",
+    "scenario": "teks 100 KB selesai < 500 ms",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": "9.8 ms"
+  },
+  {
+    "id": "EF-AI-06",
+    "unit": "scheduleOverlap",
+    "scenario": "dua jadwal kosong -> 0.2",
+    "expected": 0.2,
+    "actual": 0.2,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-07",
+    "unit": "predict",
+    "scenario": "fitur ekstrem -> skor 0, probabilitas terhingga",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-AI-08",
+    "unit": "predict",
+    "scenario": "fitur kosong {} tidak menghasilkan skor NaN",
+    "expected": false,
+    "actual": false,
+    "pass": true,
+    "note": "56"
+  },
+  {
+    "id": "EF-AI-09",
+    "unit": "features",
+    "scenario": "level tak dikenal & kota beda huruf -> level_diff 0, same_city 1",
+    "expected": [
+      0,
+      1
+    ],
+    "actual": [
+      0,
+      1
+    ],
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-PAR-01",
+    "unit": "parseSchedule",
+    "scenario": "JS = PHP untuk 400 teks jadwal acak",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-PAR-02",
+    "unit": "scheduleOverlap",
+    "scenario": "JS = PHP untuk 400 pasangan jadwal acak",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-PAR-03",
+    "unit": "predict",
+    "scenario": "JS = PHP untuk 400 vektor fitur acak (skor, alasan, catatan)",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-PAR-04",
+    "unit": "winChance",
+    "scenario": "JS (lib/elo) = PHP (winChance) untuk 400 pasangan ELO acak",
+    "expected": 0,
+    "actual": 0,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-01",
+    "unit": "mockRequest",
+    "scenario": "endpoint tidak dikenal -> 404",
+    "expected": 404,
+    "actual": 404,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-02",
+    "unit": "mockRequest",
+    "scenario": "endpoint terlindungi tanpa token -> 401",
+    "expected": 401,
+    "actual": 401,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-03",
+    "unit": "mockRequest",
+    "scenario": "token mock untuk pengguna tidak ada -> 401",
+    "expected": 401,
+    "actual": 401,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-04",
+    "unit": "mockRequest",
+    "scenario": "token acak -> 401",
+    "expected": 401,
+    "actual": 401,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-05",
+    "unit": "login",
+    "scenario": "sandi salah -> 401",
+    "expected": 401,
+    "actual": 401,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-06",
+    "unit": "login",
+    "scenario": "email huruf besar -> 200",
+    "expected": 200,
+    "actual": 200,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-07",
+    "unit": "login",
+    "scenario": "email & sandi null -> 4xx (bukan crash)",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": "status 422"
+  },
+  {
+    "id": "EF-API-08",
+    "unit": "register",
+    "scenario": "nomor HP sama dengan akun demo (format +62) -> 409",
+    "expected": 409,
+    "actual": 409,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-09",
+    "unit": "register",
+    "scenario": "email terdaftar beda huruf -> 409",
+    "expected": 409,
+    "actual": 409,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-10",
+    "unit": "register",
+    "scenario": "peran admin -> 422",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-11",
+    "unit": "register",
+    "scenario": "sandi tanpa angka -> 422",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-12",
+    "unit": "register",
+    "scenario": "nama dengan emoji -> 200",
+    "expected": 200,
+    "actual": 200,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-13",
+    "unit": "register",
+    "scenario": "email berupa objek -> 422 (bukan crash)",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-14",
+    "unit": "forgot-password",
+    "scenario": "kode 6 digit dibuat (mode demo menampilkan kode)",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-15",
+    "unit": "reset-password",
+    "scenario": "kode 4 digit -> 422 errors.code",
+    "expected": [
+      422,
+      true
+    ],
+    "actual": [
+      422,
+      true
+    ],
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-16",
+    "unit": "reset-password",
+    "scenario": "5x kode salah -> pesan sisa percobaan menurun",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": "Kode salah. Sisa 4 percobaan. | Kode salah. Sisa 3 percobaan. | Kode salah. Sisa 2 percobaan. | Kode salah. Sisa 1 percobaan. | Kode tidak valid atau sudah kedaluwarsa. Minta kode baru."
+  },
+  {
+    "id": "EF-API-17",
+    "unit": "reset-password",
+    "scenario": "kode benar setelah 5x salah -> 422 (kode hangus)",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-18",
+    "unit": "reset-password",
+    "scenario": "kode baru dengan spasi di dalam -> 200",
+    "expected": 200,
+    "actual": 200,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-19",
+    "unit": "reset-password",
+    "scenario": "kode dipakai ulang -> 422",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-20",
+    "unit": "teams",
+    "scenario": "pencarian: semua kartu punya win_chance 0..100 dan skor AI",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-21",
+    "unit": "teams",
+    "scenario": "pencarian: peluang menang konsisten dengan selisih ELO",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-22",
+    "unit": "teams",
+    "scenario": "filter kota berisi injeksi -> daftar kosong",
+    "expected": [
+      200,
+      0
+    ],
+    "actual": [
+      200,
+      0
+    ],
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-23",
+    "unit": "recommendations",
+    "scenario": "maks. 3 tim, skor >= 50, kota sama, urut menurun",
+    "expected": true,
+    "actual": true,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-24",
+    "unit": "users/me",
+    "scenario": "ubah nomor HP ke nomor akun lain (format strip) -> 409",
+    "expected": 409,
+    "actual": 409,
+    "pass": true,
+    "note": ""
+  },
+  {
+    "id": "EF-API-25",
+    "unit": "users/me",
+    "scenario": "nama kosong -> 422",
+    "expected": 422,
+    "actual": 422,
+    "pass": true,
+    "note": ""
+  }
+]

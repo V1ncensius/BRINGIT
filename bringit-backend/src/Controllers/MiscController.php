@@ -26,7 +26,7 @@ class MiscController
         $b = strpos($contentType, 'multipart/form-data') !== false ? $_POST : Http::body();
         $type = (string) ($b['target_type'] ?? 'content');
         if (!in_array($type, ['content', 'team', 'provider', 'match', 'review'], true)) Http::fail(422, 'Target laporan tidak dikenal.');
-        $targetId = isset($b['target_id']) && filter_var($b['target_id'], FILTER_VALIDATE_INT) ? (int) $b['target_id'] : null;
+        $targetId = isset($b['target_id']) && filter_var($b['target_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]) ? (int) $b['target_id'] : null;
         if ($type !== 'content' && !$targetId) Http::fail(422, 'Target laporan tidak valid.');
         $target = null;
         if ($type === 'team') $target = Database::one('SELECT team_name title,about excerpt FROM teams WHERE id=? AND moderation_hidden=0', [$targetId]);

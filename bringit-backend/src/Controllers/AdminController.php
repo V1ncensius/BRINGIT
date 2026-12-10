@@ -373,10 +373,12 @@ class AdminController
         $price = filter_var($body['price'] ?? null, FILTER_VALIDATE_INT);
         $days = filter_var($body['duration_days'] ?? null, FILTER_VALIDATE_INT);
         if ($name === '' || $price === false || $price < 1 || $days === false || $days < 1) Http::fail(422, 'Nama, harga, dan durasi paket wajib valid.');
+        if (mb_strlen($name) > 100) Http::fail(422, 'Nama paket maksimal 100 karakter.', ['name' => 'Maksimal 100 karakter.']);
+        if (mb_strlen(trim(Http::text($body, 'features'))) > 255) Http::fail(422, 'Daftar fitur maksimal 255 karakter.', ['features' => 'Maksimal 255 karakter.']);
         $id = (int) $params['id'];
         $exists = Database::one('SELECT id FROM subscription_plans WHERE id=?', [$id]);
         if (!$exists) Http::fail(404, 'Paket tidak ditemukan.');
-        Database::run('UPDATE subscription_plans SET name=?,price=?,duration_days=?,active=?,features=? WHERE id=?', [$name, $price, $days, empty($body['active']) ? 0 : 1, trim((string) ($body['features'] ?? '')), $id]);
+        Database::run('UPDATE subscription_plans SET name=?,price=?,duration_days=?,active=?,features=? WHERE id=?', [$name, $price, $days, empty($body['active']) ? 0 : 1, trim(Http::text($body, 'features')), $id]);
         return ['message' => 'Paket langganan disimpan.'];
     }
 
@@ -409,6 +411,7 @@ class AdminController
         $body = Http::body();
         $name = trim(is_string($body['name'] ?? null) ? $body['name'] : '');
         if ($name === '') Http::fail(422, 'Nama cabang wajib diisi.', ['name' => 'Nama cabang wajib diisi.']);
+        if (mb_strlen($name) > 50) Http::fail(422, 'Nama cabang maksimal 50 karakter.', ['name' => 'Maksimal 50 karakter.']);
         try {
             Database::run('INSERT INTO sport_categories (name,active) VALUES (?,1)', [$name]);
         } catch (PDOException $e) {
@@ -459,7 +462,7 @@ class AdminController
             if ($_GET['type'] === 'subscription') $where[] = "booking_type='subscription'";
             elseif ($_GET['type'] === 'booking') $where[] = "booking_type<>'subscription'";
         }
-        if (!empty($_GET['status'])) { $where[] = 'status=?'; $params[] = $_GET['status']; }
+        if (!empty($_GET['status']) && is_string($_GET['status'])) { $where[] = 'status=?'; $params[] = $_GET['status']; }
         $sql = 'SELECT * FROM payments' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY created_at DESC,id DESC LIMIT 500';
         $rows = Database::all($sql, $params);
         $labels = ['held' => 'Dana ditahan','success' => 'Berhasil','done' => 'Selesai','paid_out' => 'Dibayarkan','refunded' => 'Dikembalikan','failed' => 'Gagal','pending' => 'Menunggu'];

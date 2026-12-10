@@ -84,23 +84,26 @@ class MatchController
             Http::fail(409, 'Jadwal tidak bisa diubah pada status ini.');
         }
         if (empty($b['date']) || empty($b['time'])) Http::fail(422, 'Tanggal dan waktu wajib diisi.');
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $b['date']);
+        $date = Http::date($b['date']);
         $time = is_string($b['time']) ? str_replace(':', '.', $b['time']) : '';
-        $proposedAt = $date ? DateTimeImmutable::createFromFormat('!Y-m-d H.i', $date->format('Y-m-d') . ' ' . $time) : false;
-        if (!$date || $date->format('Y-m-d') !== $b['date'] || !$proposedAt || $proposedAt < new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'))
+        $proposedAt = $date && preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time) ? DateTimeImmutable::createFromFormat('!Y-m-d H.i', $date->format('Y-m-d') . ' ' . $time) : false;
+        if (!$date || !$proposedAt || $proposedAt < new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'))
             || !preg_match('/^(?:[01]\d|2[0-3])\.[0-5]\d$/', $time)) {
             Http::fail(422, 'Tanggal dan waktu usulan harus valid dan tidak di masa lalu.');
         }
-        if (trim($b['location'] ?? '') === '' || mb_strlen(trim($b['location'])) < 4) {
+        $b['location'] = trim(Http::text($b, 'location'));
+        $b['note'] = trim(Http::text($b, 'note'));
+        if (mb_strlen($b['note']) > 255) Http::fail(422, 'Catatan maksimal 255 karakter.', ['note' => 'Maksimal 255 karakter.']);
+        if ($b['location'] === '' || mb_strlen($b['location']) < 4) {
             Http::fail(422, 'Lokasi belum jelas. Lengkapi nama lapangan.', ['location' => 'Lengkapi lokasi pertandingan.']);
         }
-        if (mb_strlen(trim($b['location'])) > 200) Http::fail(422, 'Lokasi maksimal 200 karakter.');
+        if (mb_strlen($b['location']) > 200) Http::fail(422, 'Lokasi maksimal 200 karakter.');
         $duration = filter_var($b['duration'] ?? $m['duration'], FILTER_VALIDATE_INT);
         if ($duration === false || $duration < 1 || $duration > 480) Http::fail(422, 'Durasi harus antara 1 dan 480 menit.');
         Database::run(
             "UPDATE matches SET status='proposed', proposal_by_team_id=?, proposal_date=?, proposal_time=?,
              proposal_duration=?, proposal_location=?, proposal_note=?, proposal_created_at=NOW() WHERE id=?",
-            [$mine['id'], $date->format('Y-m-d'), $time, $duration, trim($b['location']), (string) ($b['note'] ?? ''), $m['id']]
+            [$mine['id'], $date->format('Y-m-d'), $time, $duration, $b['location'], $b['note'], $m['id']]
         );
         Notifier::toTeam($oppId, "{$mine['team_name']} mengajukan jadwal alternatif.", '/tim/pertandingan');
         return ['message' => 'Usulan jadwal baru terkirim ke lawan.'];
@@ -157,12 +160,12 @@ class MatchController
         if ($iAmA) {
             Database::run(
                 'UPDATE match_results SET report_a_score_a=?, report_a_score_b=?, report_a_note=?, report_a_at=NOW() WHERE match_id=?',
-                [$scoreA, $scoreB, (string) ($b['note'] ?? ''), $m['id']]
+                [$scoreA, $scoreB, mb_substr(Http::text($b, 'note'), 0, 255), $m['id']]
             );
         } else {
             Database::run(
                 'UPDATE match_results SET report_b_score_a=?, report_b_score_b=?, report_b_note=?, report_b_at=NOW() WHERE match_id=?',
-                [$scoreA, $scoreB, (string) ($b['note'] ?? ''), $m['id']]
+                [$scoreA, $scoreB, mb_substr(Http::text($b, 'note'), 0, 255), $m['id']]
             );
         }
         // Skor berubah -> konfirmasi sebelumnya tidak berlaku lagi (FR-08).
