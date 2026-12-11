@@ -331,4 +331,4 @@ Jangan jalankan skrip seed di database ini (berisi akun demo).
 - **Vincensius Frodo Siregar** ([@V1ncensius](https://github.com/V1ncensius))
   - *NIM*: 11241088
   - *Institut Teknologi Kalimantan (ITK)*
-  - *Mata kuliah*: IPPL
+  - *Mata kuliah*: Implementasi dan Pengujian Perangkat Lunak (IPPL)
