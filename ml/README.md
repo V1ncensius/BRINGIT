@@ -34,7 +34,7 @@ Logistic Regression dipilih karena akurat, dapat dijelaskan (bobot per fitur men
 ```
 generate_dataset.py ─┐
                      ├─> train.ipynb ──> matchmaking_model.json ──> MatchRecommender.php ──> GET /api/teams (skor + alasan)
-bin/export_...php ───┘   (scikit-learn)                              (inferensi: sigmoid(w·x + b))
+bin/export_...php ───┘   (scikit-learn)                              (inferensi: sigmoid(w·x + b))   GET /api/teams/me/recommendations (3 teratas)
 ```
 
 ## Melatih ulang

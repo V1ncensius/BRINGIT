@@ -5,11 +5,15 @@ BRINGIT adalah aplikasi web untuk membantu tim amatir mencari lawan sparring di 
 ## Fitur
 
 - Akun tim, wasit, fotografer, dan admin dengan pembatasan akses berbasis peran.
+- Nomor HP unik: `0812…`, `+62 812…`, `0062 812…`, dan `62812…` dianggap nomor yang sama, baik saat daftar maupun saat mengubah akun.
+- Lupa kata sandi memakai **kode 6 digit** yang dikirim lewat email (berlaku 15 menit, batal setelah 5 kali salah, bisa dikirim ulang).
 - Pencarian lawan, undangan, konfirmasi/perubahan jadwal, hasil pertandingan, sengketa, notifikasi, dan ELO.
 - Paket Premium, pencarian penyedia, slot, booking, pembayaran, ulasan, dan pendapatan penyedia.
 - Verifikasi dokumen wasit/fotografer, moderasi konten, laporan, pengelolaan paket/komisi/cabang olahraga, dan permintaan privasi.
 - Midtrans Snap Sandbox untuk pembayaran Premium dan booking jasa.
 - **AI rekomendasi lawan sparring** (FR-28): model machine learning (Logistic Regression) memberi skor kecocokan dan alasan untuk setiap kandidat lawan. Lihat [ml/README.md](ml/README.md).
+- **Peluang menang** (ELO expected score) tim Anda melawan setiap kandidat lawan, tampil di detail lawan.
+- **Rekomendasi lawan minggu ini** di dashboard tim: 3 lawan terbaik di kota dan cabang utama tim (skor AI ≥ 50), lengkap dengan skor kecocokan, peluang menang, dan alasan; notifikasi rekomendasi dibuat paling banyak sekali per 7 hari.
 
 ## Teknologi
 
@@ -75,18 +79,31 @@ Untuk menguji masa berlaku transaksi yang lebih singkat, backend menerima `MIDTR
 
 ## Pengujian
 
-- White box backend: `TEST_DB=bringit_test php bringit-backend/tests/whitebox.php`
-- White box frontend (ELO + kesetaraan AI JS↔PHP): `cd bringit-frontend && PHP_BIN=php node tests/run-whitebox.mjs`
-- Black box API: `MYSQL_BIN=mysql python bringit-backend/tests/blackbox_api.py http://127.0.0.1:8099/api`
-- Black box UI (agent-browser): `bash bringit-frontend/tests/ui_blackbox.sh http://localhost:5173`
+Ada 7 suite dengan total **779 kasus** (ditambah 1.872 permintaan fuzzing dan lebih dari 10.000 input acak). Hasil terakhir: 779/779 lulus setelah 12 bug yang ditemukan diperbaiki. Rincian kasus, bug, dan perbaikannya ada di [LAPORAN-PENGUJIAN.md](LAPORAN-PENGUJIAN.md).
 
-Jalankan semuanya terhadap salinan database (`bringit_test`), bukan database produksi. Black box API akan membuat data uji.
+| Suite | Perintah |
+|---|---|
+| White box backend | `TEST_DB=bringit_test php bringit-backend/tests/whitebox.php` |
+| Edge unit backend | `TEST_DB=bringit_test php bringit-backend/tests/edge_unit.php [hasil.json]` |
+| Black box API | `MYSQL_BIN=mysql python bringit-backend/tests/blackbox_api.py http://127.0.0.1:8099/api` |
+| Edge API (protokol, hak akses, fuzzing, race) | `python bringit-backend/tests/edge_api.py http://127.0.0.1:8099/api [hasil.json]` |
+| White box frontend (ELO + kesetaraan AI JS↔PHP) | `cd bringit-frontend && PHP_BIN=php node tests/run-whitebox.mjs` |
+| Edge frontend | `cd bringit-frontend && PHP_BIN=php node tests/run.mjs edge.test.mjs [hasil.json]` |
+| Black box UI (agent-browser) | `bash bringit-frontend/tests/ui_blackbox.sh http://localhost:5173` |
+
+Jalankan semuanya terhadap salinan database (`bringit_test`, hasil migrate + `seed.php` + `seed_progress50_demo.php`), bukan database produksi. Suite API membuat data uji. Laporan disusun ulang dari berkas hasil di `test-results/sebelum` dan `test-results/sesudah` dengan:
+
+```bash
+python bringit-backend/tests/build_report.py test-results LAPORAN-PENGUJIAN.md
+```
 
 ## Dokumentasi
 
 - [README backend: konfigurasi, migration, notifikasi, refund, dan scheduler](bringit-backend/README.md)
 - [README frontend: struktur UI dan kontrak API](bringit-frontend/README.md)
 - [README ML: dataset, training, dan model AI matchmaking](ml/README.md)
+- [Laporan pengujian: 779 kasus, 12 bug dan perbaikannya](LAPORAN-PENGUJIAN.md)
+- [Akun dummy untuk demo](AKUN-DUMMY-DEMO.md)
 - Dokumen SRS/SDD lengkap dikelola terpisah dan tidak disertakan dalam commit ini.
 
 Uji performa yang tercatat menggunakan dataset lokal 50 tim; itu bukan bukti kapasitas produksi atau uptime berkelanjutan. Naskah legal resmi dan kebijakan retensi organisasi tetap perlu ditetapkan.
@@ -109,7 +126,7 @@ Pembayaran tetap Midtrans **Sandbox**. Siapkan: akun GitHub (repo ini), akun Rai
 1. Railway → **New Project** → **Deploy from GitHub repo** → pilih repo BRINGIT. (Layanan pertama ini nanti dipakai sebagai backend.)
 2. Di project yang sama: **+ Create** → **Database** → **MySQL**. Biarkan nama layanannya `MySQL`.
 
-Tabel tidak perlu diimpor manual: saat backend pertama kali start, `bin/migrate.php` mengimpor `schema.sql` ke database kosong lalu menerapkan migration 001–014.
+Tabel tidak perlu diimpor manual: saat backend pertama kali start, `bin/migrate.php` mengimpor `schema.sql` ke database kosong lalu menerapkan migration 001–016.
 
 ### 2. Railway — backend API
 
@@ -147,11 +164,11 @@ MAIL_FROM_NAME=BRINGIT
 
 `JWT_SECRET` dapat dibuat dengan `openssl rand -hex 32` (Git Bash). URL Vercel baru diketahui di langkah 4; isi sementara lalu perbarui setelahnya (backend menolak start bila `CORS_ORIGIN`/`FRONTEND_URL` bukan `https://`).
 
-Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus merespons OK. Log deploy pertama menampilkan `Skema dasar (schema.sql) diimpor` dan `14 migration diterapkan`.
+Setelah deploy, buka `https://<domain-railway-backend>/api/health` — harus merespons OK. Log deploy pertama menampilkan `Skema dasar (schema.sql) diimpor` dan `16 migration diterapkan`.
 
 **Email di Railway:** paket Railway tertentu memblokir SMTP keluar (Gmail gagal dengan "Tidak dapat terhubung ke server SMTP"). Gunakan `MAIL_DRIVER`:
 
-- `MAIL_DRIVER=log` — email (termasuk link verifikasi/reset) ditulis ke log Railway (Deploy Logs, cari `BRINGIT MAIL`). Tanpa layanan email; cocok untuk demo.
+- `MAIL_DRIVER=log` — email (termasuk link verifikasi dan kode reset sandi) ditulis ke log Railway (Deploy Logs, cari `BRINGIT MAIL`). Tanpa layanan email; cocok untuk demo.
 - `MAIL_DRIVER=brevo` + `BREVO_API_KEY` — kirim lewat API HTTPS Brevo (gratis), email sampai ke inbox. Alamat `MAIL_FROM_EMAIL` harus diverifikasi sebagai sender di Brevo.
 - `MAIL_DRIVER=smtp` (default) — SMTP biasa, bila paket Railway Anda tidak memblokir port 587.
 
@@ -189,6 +206,7 @@ Jangan jalankan skrip seed di database ini (berisi akun demo).
 ### 6. Uji cepat
 
 - Buka URL Vercel → daftar akun tim → cek email verifikasi masuk.
+- Halaman masuk → **Lupa kata sandi** → cek kode 6 digit di email → atur sandi baru.
 - Login admin → verifikasi akun tim.
 - Beli Premium → halaman Midtrans Sandbox terbuka → bayar QRIS lewat QRIS Simulator.
 

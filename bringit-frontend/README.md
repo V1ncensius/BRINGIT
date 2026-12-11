@@ -104,10 +104,10 @@ Aturan bisnis yang ditegakkan di UI dan mock API:
 
 | Modul | Endpoint |
 |-------|----------|
-| Auth | `POST /auth/login` · `POST /auth/register` · `POST /auth/verify-email` · `POST /auth/reset-password` · `GET /auth/me` · `POST /auth/logout` · `POST /auth/forgot-password` · `POST /auth/resend-verification` · `POST /auth/change-password` |
+| Auth | `POST /auth/login` · `POST /auth/register` · `POST /auth/verify-email` · `POST /auth/reset-password {email, code, password}` · `GET /auth/me` · `POST /auth/logout` · `POST /auth/forgot-password {email}` (kirim kode 6 digit) · `POST /auth/resend-verification` · `POST /auth/change-password` |
 | Master | `GET /sports` (`?all=1` untuk admin) |
 | Tim | `GET/PUT /teams/me` Â· `POST /teams/me/logo` Â· `GET /teams/me/stats?sport=` Â· `GET /teams/me/activities` Â· `PUT /users/me` |
-| Matchmaking | `GET /teams?city=&sport=&level=&sort=elo_nearest\|elo_desc\|wins` Â· `GET /teams/:id` Â· `POST /opponent-requests` Â· `GET /opponent-requests?box=incoming\|outgoing` Â· `PATCH /opponent-requests/:id {action: accept\|reject\|cancel}` |
+| Matchmaking | `GET /teams?city=&sport=&level=&sort=elo_nearest\|elo_desc\|wins` Â· `GET /teams/:id` Â· `GET /teams/me/recommendations` (3 lawan minggu ini + `win_chance`) Â· `POST /opponent-requests` Â· `GET /opponent-requests?box=incoming\|outgoing` Â· `PATCH /opponent-requests/:id {action: accept\|reject\|cancel}` |
 | Pertandingan | `GET /matches?scope=active\|history` Â· `GET /matches/:id` Â· `POST /matches/:id/confirm-schedule` Â· `POST /matches/:id/propose` Â· `POST /matches/:id/cancel` Â· `POST /matches/:id/result {my_score, opponent_score, note}` Â· `POST /matches/:id/result/confirm` Â· `POST /matches/:id/result/dispute {reason}` |
 | ELO & Premium | `GET /elo/me?sport=` Â· `GET /elo/leaderboard?sport=&city=` Â· `GET /subscription-plans` Â· `GET /subscriptions/me` Â· `POST /payments/checkout {type, plan_id}` Â· `GET /payments/:id` Â· `GET /payments/:id/refresh` Â· `POST /payments/:id/reopen` Â· `GET /settings/commission` |
 | Booking jasa | `GET /providers?type=&city=&sport=&date=` Â· `GET /providers/:id` Â· `POST /bookings` Â· `GET /bookings/me` Â· `POST /reviews` Â· `GET /reviews?provider_id=` |
