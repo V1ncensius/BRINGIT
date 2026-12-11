@@ -2,27 +2,17 @@
 
 REST API PHP 8 + MySQL untuk alur tim, Premium/ELO, penyedia jasa, booking, pembayaran sandbox, dan administrasi sesuai SRS/SDD BRINGIT v1.0. Tanpa framework dan Composer.
 
-## Menjalankan
+## Akses
 
-```powershell
-Copy-Item config.example.php config.php
-# Atur environment lokal: DB_USER=root, DB_PASSWORD kosong, APP_ENV=local,
-# JWT_SECRET berupa nilai acak minimal 32 karakter, PAYMENT_MODE=sandbox.
-mysql -u root -e "CREATE DATABASE bringit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-mysql -u root bringit < database/schema.sql
-php bin/migrate.php
-php database/seed.php                    # data tim demo (opsional)
-php database/seed_progress50.php         # admin + data moderasi demo (opsional)
-php database/seed_progress50_demo.php    # akun tim/penyedia dan skenario demo (opsional)
-php database/seed_dummy_teams.php        # 108 tim dummy untuk matchmaking (opsional)
-php -S 127.0.0.1:8000 -t public public/index.php
-```
+API production berjalan di Railway: **https://api-production-b3833395.up.railway.app/api** (cek status di `https://api-production-b3833395.up.railway.app/api/health`).
 
-`bin/migrate.php` menjalankan migration `001`–`016` dan mencatat checksum agar tidak terulang tanpa sengaja. Untuk database lama yang sudah menjalankan migration `001`–`005` secara manual, catat baseline satu kali dengan `php bin/migrate.php --baseline=005`, lalu jalankan `php bin/migrate.php` untuk migration baru. Jangan impor ulang `schema.sql` pada database berisi data karena file tersebut menghapus tabel.
+Setiap deploy menjalankan `bin/migrate.php` otomatis (`RUN_MIGRATIONS_ON_START=1`).
+
+`bin/migrate.php` menjalankan migration `001`–`016` dan mencatat checksum agar tidak terulang tanpa sengaja. Jangan impor ulang `schema.sql` pada database berisi data karena file tersebut menghapus tabel.
 
 Tim dummy matchmaking (`database/seed_dummy_teams.php`) membuat tim terverifikasi untuk setiap kota × cabang aktif × level, minimal 3 tim per kombinasi, dengan email `<kota>.<level>.<n>@dummy.bringit.test`. Skrip ini idempoten. Set `DUMMY_TEAM_PASSWORD` (minimal 8 karakter) agar akun dummy bisa dipakai login. Di Railway, set `SEED_DUMMY_TEAMS=1` (dan opsional `DUMMY_TEAM_PASSWORD`), deploy sekali, lalu hapus variabelnya.
 
-Mode lokal tanpa SMTP menyimpan tautan verifikasi dan kode reset sandi di `storage/dev-mailbox.log` yang hanya untuk development dan diabaikan Git. Pada production, SMTP wajib dikonfigurasi; server menolak start jika secret, HTTPS origin, Server Key Sandbox, atau email tidak valid.
+Email (verifikasi akun dan kode reset sandi) dikirim lewat API HTTPS Brevo (`MAIL_DRIVER=brevo`). Server menolak start jika secret, HTTPS origin, Server Key Sandbox, atau konfigurasi email tidak valid.
 
 Nomor HP disimpan juga dalam bentuk kanonis `62…` (`users.phone_normalized`, migration `016`), sehingga `0812…`, `+62 812…`, `0062 812…`, dan `62812…` dianggap sama dan ditolak bila sudah dipakai, baik saat registrasi maupun saat mengubah akun. Nomor maksimal 15 digit (E.164) dan tidak boleh berisi tab/baris baru.
 
@@ -32,37 +22,23 @@ Wasit mengunggah sertifikat PDF/JPG/PNG maksimal 5 MB untuk setiap cabang spesia
 
 ## Midtrans Sandbox
 
-Pembayaran Premium dan booking jasa memakai Midtrans Snap dengan hosted checkout. Server Key hanya dibaca backend; jangan menaruhnya di frontend, `.env` Vite, atau Git. Atur `payment_mode` menjadi `sandbox` di `config.php`, lalu berikan sandbox Server Key melalui environment proses backend sebagai `MIDTRANS_SERVER_KEY`. Ambil Server Key dari dashboard Midtrans mode Sandbox (akun lama berawalan `SB-Mid-server-`, akun baru bisa `Mid-server-`). Backend hanya menghubungi endpoint sandbox, sehingga tidak ada dana sungguhan yang diproses. Konfigurasi `frontend_url` ke alamat Vite lokal (default `http://127.0.0.1:5173`).
+Pembayaran Premium dan booking jasa memakai Midtrans Snap dengan hosted checkout. Server Key hanya dibaca backend; jangan menaruhnya di frontend, `.env` Vite, atau Git. `PAYMENT_MODE=sandbox` dan Server Key Sandbox diberikan lewat variabel Railway `MIDTRANS_SERVER_KEY`. Ambil Server Key dari dashboard Midtrans mode Sandbox (akun lama berawalan `SB-Mid-server-`, akun baru bisa `Mid-server-`). Backend hanya menghubungi endpoint sandbox, sehingga tidak ada dana sungguhan yang diproses. `FRONTEND_URL` diarahkan ke https://bringit-phi.vercel.app agar pengguna kembali ke aplikasi setelah membayar.
 
-Contoh PowerShell untuk menjalankan API:
+Checkout membuat Snap transaction dari backend lalu mengarahkan pengguna ke `redirect_url` Midtrans. Saat pengguna kembali ke halaman pembayaran, frontend meminta backend menyegarkan status melalui Status API; backend juga menyediakan `POST /api/payments/midtrans/notification`. Untuk notifikasi otomatis, atur Notification URL HTTPS pada dashboard Midtrans (atau `MIDTRANS_NOTIFICATION_URL` untuk header override). Handler notifikasi mengambil Status API langsung dan tidak mempercayai payload notifikasi sebagai status pembayaran.
 
-```powershell
-$env:MIDTRANS_SERVER_KEY = 'SB-Mid-server-...'
-php -S 127.0.0.1:8000 -t public public/index.php
-```
-
-Checkout membuat Snap transaction dari backend lalu mengarahkan pengguna ke `redirect_url` Midtrans. Saat pengguna kembali ke halaman pembayaran, frontend meminta backend menyegarkan status melalui Status API; backend juga menyediakan `POST /api/payments/midtrans/notification`. Untuk notifikasi otomatis di luar localhost, atur Notification URL HTTPS pada dashboard Midtrans (atau `MIDTRANS_NOTIFICATION_URL` untuk header override). Handler notifikasi mengambil Status API langsung dan tidak mempercayai payload notifikasi sebagai status pembayaran.
-
-Jika halaman Snap kedaluwarsa sebelum pengguna memilih metode bayar, transaksi Core API belum ada. Status refresh lokal menjadi `not_started`; halaman selesai menampilkan tombol **Buka ulang checkout**. `POST /api/payments/:id/reopen` hanya membuat sesi Snap baru jika backend memastikan transaksi Midtrans memang belum dimulai. Endpoint menolak transaksi yang sudah berjalan/terminal serta transaksi milik tim lain. Jika transaksi QRIS sudah dibuat lalu timer habis, refresh menyinkronkan `expire` menjadi pembayaran `failed`; transaksi ini tidak dapat dibuka ulang.
+Jika halaman Snap kedaluwarsa sebelum pengguna memilih metode bayar, transaksi Core API belum ada. Status pembayaran di BRINGIT menjadi `not_started`; halaman selesai menampilkan tombol **Buka ulang checkout**. `POST /api/payments/:id/reopen` hanya membuat sesi Snap baru jika backend memastikan transaksi Midtrans memang belum dimulai. Endpoint menolak transaksi yang sudah berjalan/terminal serta transaksi milik tim lain. Jika transaksi QRIS sudah dibuat lalu timer habis, refresh menyinkronkan `expire` menjadi pembayaran `failed`; transaksi ini tidak dapat dibuka ulang.
 
 Untuk pengujian kedaluwarsa Sandbox, `MIDTRANS_EXPIRY_MINUTES` dapat diatur ke 5–10080 menit; nilai `0` (default) memakai konfigurasi expiry akun Midtrans. Jangan set masa singkat ini untuk transaksi pelanggan. Masa berlaku transaksi diatur memakai field `expiry` Snap Midtrans.
 
 Uji di Sandbox menggunakan metode dan data uji resmi Midtrans. Skenario yang telah diperiksa mencakup sukses, pending, deny dan retry, notifikasi duplikat, QRIS expire dengan expiry uji 5 menit, cancel, serta refund setelah settlement. Penolakan booking akan membatalkan transaksi yang belum settlement atau meminta refund jika sudah settlement. Refund API hanya tersedia untuk metode pembayaran tertentu dan dapat memerlukan aktivasi kemampuan refund di akun Midtrans; jika Midtrans menolak permintaan, booking tidak ditandai ditolak/refunded sehingga admin dapat menangani pengembalian melalui dashboard. Sandbox tidak memindahkan uang sungguhan; sebelum produksi, sediakan Production Server Key, ubah endpoint dan konfigurasi secara eksplisit, HTTPS, serta uji callback dan refund di akun production.
 
-Fixture lokal dari `seed_progress50_demo.php` menggunakan sandi `bringit123`; contoh akun mencakup `admin@bringit.test`, `demo.tim.a@bringit.test`, `demo.tim.b@bringit.test`, `demo.wasit@bringit.test`, dan `demo.fotografer@bringit.test`. Akun provider dimulai menunggu verifikasi, sehingga verifikasi melalui akun admin sebelum mengujinya pada pencarian jasa. Seed dan sandi ini hanya untuk pengembangan lokal; jangan jalankan seed demo pada database production.
-
-Untuk membuat admin pertama di production, set environment proses `ADMIN_EMAIL`, `ADMIN_NAME`, dan `ADMIN_PASSWORD` (minimal 16 karakter), lalu jalankan `php bin/create_admin.php` satu kali. Jangan memakai akun seed demo.
+Admin pertama dibuat dari variabel Railway `ADMIN_EMAIL`, `ADMIN_NAME`, dan `ADMIN_PASSWORD` (minimal 16 karakter) saat start; hapus `ADMIN_PASSWORD` setelah berhasil login.
 
 ## Pengingat pertandingan (FR-20)
 
-Setelah migration `004_match_reminders.sql`, jalankan perintah berikut sekali sehari dari root `bringit-backend`:
+Layanan cron Railway menjalankan `bin/send_match_reminders.php`, `bin/process_deadlines.php`, `bin/cleanup.php`, dan `bin/backup.php` setiap jam.
 
-```powershell
-php bin/send_match_reminders.php
-php bin/process_deadlines.php --dry-run
-```
-
-`process_deadlines.php` mengakhiri undangan sparring setelah 7 hari, memfinalkan laporan skor yang tidak disanggah setelah 48 jam, meneruskan skor berbeda menjadi sengketa, dan membatalkan booking yang tidak direspons penyedia setelah 24 jam (termasuk pembatalan/refund Midtrans Sandbox). `--dry-run` hanya menampilkan jumlah kandidat. Jalankan tanpa flag melalui scheduler setelah konfigurasi gateway siap. Pengingat pertandingan dikirim sehari sebelumnya dan aman dijalankan berulang kali. Di Railway, ketiga pekerjaan ini dijalankan layanan cron setiap jam.
+`process_deadlines.php` mengakhiri undangan sparring setelah 7 hari, memfinalkan laporan skor yang tidak disanggah setelah 48 jam, meneruskan skor berbeda menjadi sengketa, dan membatalkan booking yang tidak direspons penyedia setelah 24 jam (termasuk pembatalan/refund Midtrans Sandbox). Pengingat pertandingan dikirim sehari sebelumnya dan aman dijalankan berulang kali.
 
 ## Rekomendasi lawan
 
@@ -74,11 +50,11 @@ php bin/process_deadlines.php --dry-run
 $env:TEST_DB = 'bringit_test'
 php tests/whitebox.php                                   # white box unit
 php tests/edge_unit.php hasil.json                       # nilai ekstrem + uji properti
-python tests/blackbox_api.py http://127.0.0.1:8099/api   # black box REST API
-python tests/edge_api.py http://127.0.0.1:8099/api hasil.json   # fuzzing, hak akses, race
+python tests/blackbox_api.py <URL-API-uji>   # black box REST API
+python tests/edge_api.py <URL-API-uji> hasil.json   # fuzzing, hak akses, race
 ```
 
-Gunakan database uji, bukan produksi. Ringkasan hasil dan daftar bug ada di [LAPORAN-PENGUJIAN.md](../LAPORAN-PENGUJIAN.md), disusun oleh `tests/build_report.py`.
+Pengujian dijalankan pada server dan database uji terpisah, bukan pada API production. Ringkasan hasil dan daftar bug ada di [LAPORAN-PENGUJIAN.md](../LAPORAN-PENGUJIAN.md), disusun oleh `tests/build_report.py`.
 
 ## Deployment
 

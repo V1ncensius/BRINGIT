@@ -6,29 +6,15 @@ Frontend **Sistem Informasi Pencarian Lawan Sparring BRINGIT**, dibangun dari de
 - **Stack:** React 18 + Vite 5 + Tailwind CSS 3 + React Router 6 + lucide-react
 - **Arsitektur:** SPA yang memanggil REST API (JSON) dengan autentikasi token/JWT (SRS 3.4, NFR-05)
 - **Responsif:** sidebar di desktop, header + bottom navigation + drawer di mobile (NFR-09)
-- **Mode backend:** konfigurasi contoh menghubungkan UI ke REST API PHP/MySQL (`VITE_USE_MOCK=false`). Mock API tersedia untuk pengembangan UI melalui `VITE_USE_MOCK=true`.
+- **Deploy:** Vercel, terhubung ke REST API PHP/MySQL di Railway (`VITE_USE_MOCK=false`).
 
 ---
 
-## Menjalankan
+## Akses
 
-```powershell
-npm install
-Copy-Item .env.example .env
-npm run dev                # http://localhost:5173
-npm run build              # hasil produksi di folder dist/
-```
+Aplikasi: **https://bringit-phi.vercel.app**
 
-### Akun demo (mode mock) â€” kata sandi semua: `bringit123`
-
-| Peran      | Email                    | Halaman awal |
-|------------|--------------------------|--------------|
-| Tim        | kapten@garudaunited.id   | `/tim`       |
-| Wasit      | andi@bringit.id          | `/penyedia`  |
-| Fotografer | bima@bringit.id          | `/penyedia`  |
-| Admin      | admin@bringit.id         | `/admin`     |
-
-Data mock disimpan di `localStorage` (`bringit.mockdb.v1`). Hapus key tersebut untuk mengulang data awal.
+Akun tim demo ada di [AKUN-DUMMY-DEMO.md](../AKUN-DUMMY-DEMO.md).
 
 ---
 
@@ -87,18 +73,19 @@ Aturan bisnis yang ditegakkan di UI dan mock API:
 
 ---
 
-## Menghubungkan ke backend PHP
+## Koneksi ke backend
 
-1. Ubah `.env`:
+1. Di Vercel, environment variable build:
    ```
-   VITE_API_BASE_URL=http://localhost:8000/api
+   VITE_API_BASE_URL=https://api-production-b3833395.up.railway.app/api
    VITE_USE_MOCK=false
+   VITE_SCOPE=full
    ```
-2. Saat `npm run dev`, request ke `/api` juga bisa diproxy ke backend (lihat `vite.config.js`).
-3. Backend mengembalikan JSON â€” boleh langsung objek atau dibungkus `{ "data": ... }`.
+   Variabel `VITE_*` dibaca saat build, jadi setiap perubahan perlu **Redeploy** di Vercel.
+2. Backend mengembalikan JSON â€” boleh langsung objek atau dibungkus `{ "data": ... }`.
    Error: status HTTP 4xx/5xx dengan `{ "message": "...", "errors": { "field": "pesan" } }`.
-4. Token dikirim sebagai `Authorization: Bearer <token>`; respons 401 otomatis mengeluarkan pengguna.
-5. Pembayaran: `POST /payments/checkout` dan `POST /bookings` mengembalikan `redirect_url` Midtrans Snap Sandbox. Browser diarahkan ke hosted checkout Midtrans, lalu halaman selesai meminta backend menyegarkan status transaksi. Jika sesi Snap habis sebelum transaksi dimulai, pengguna dapat membuka ulang checkout; transaksi yang kedaluwarsa setelah QRIS dibuat berstatus gagal. Server Key hanya disimpan pada environment backend. Konfigurasi, notifikasi status, dan batasan refund dijelaskan di README backend.
+3. Token dikirim sebagai `Authorization: Bearer <token>`; respons 401 otomatis mengeluarkan pengguna.
+4. Pembayaran: `POST /payments/checkout` dan `POST /bookings` mengembalikan `redirect_url` Midtrans Snap Sandbox. Browser diarahkan ke hosted checkout Midtrans, lalu halaman selesai meminta backend menyegarkan status transaksi. Jika sesi Snap habis sebelum transaksi dimulai, pengguna dapat membuka ulang checkout; transaksi yang kedaluwarsa setelah QRIS dibuat berstatus gagal. Server Key hanya disimpan pada environment backend. Konfigurasi, notifikasi status, dan batasan refund dijelaskan di README backend.
 
 ### Kontrak API (dipakai oleh `src/services`)
 
