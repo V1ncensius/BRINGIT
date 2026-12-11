@@ -40,6 +40,19 @@ Frontend memulai checkout lewat backend, lalu mengarahkan browser ke hosted Snap
 
 QRIS Sandbox diuji melalui simulator Midtrans; jangan membayar QR Sandbox dengan aplikasi bank/dompet produksi.
 
+## Struktur repositori
+
+```
+IPPL/
+├── bringit-frontend/      React + Vite (di-deploy ke Vercel)          → bringit-frontend/README.md
+├── bringit-backend/       REST API PHP + MySQL (di-deploy ke Railway)  → bringit-backend/README.md
+├── ml/                    dataset, notebook training, model AI         → ml/README.md
+├── test-results/          hasil mentah pengujian (sebelum & sesudah perbaikan)
+├── qa-progress85/         hasil QA progres 85% (fixture, performa, screenshot)
+├── LAPORAN-PENGUJIAN.md   laporan pengujian lengkap
+└── AKUN-DUMMY-DEMO.md     daftar akun tim demo
+```
+
 ## Pengujian
 
 Ada 7 suite dengan total **779 kasus** (ditambah 1.872 permintaan fuzzing dan lebih dari 10.000 input acak). Hasil terakhir: 779/779 lulus setelah 12 bug yang ditemukan diperbaiki. Rincian kasus, bug, dan perbaikannya ada di [LAPORAN-PENGUJIAN.md](LAPORAN-PENGUJIAN.md).

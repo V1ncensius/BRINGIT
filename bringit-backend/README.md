@@ -63,13 +63,19 @@ Backend dideploy ke Railway bersama database MySQL; langkahnya ada di [README ut
 ## Struktur
 
 ```
-config.example.php          contoh konfigurasi (config.php tidak di-commit)
-database/schema.sql         skema inti + master cabang
-database/migrations/        perubahan skema hingga alur privasi dan verifikasi penyedia
-database/seed.php           data tim demo
-public/index.php             pendaftaran rute API
-src/Core/                    Database, Jwt, Auth, Router, Http
-src/Support/                 Presenter, Notifier, Emailer, MatchRecommender
-tests/                       white box, edge unit, black box API, edge API, build_report.py
-src/Controllers/             Auth, Team, Matchmaking, Match, Commerce, Provider, Admin, Misc
+bringit-backend/
+├── Dockerfile, docker-entrypoint.sh   image PHP 8.3 + Apache untuk Railway (migration + admin pertama saat start)
+├── config.example.php                 contoh konfigurasi (config.php tidak di-commit)
+├── public/index.php                   pendaftaran semua rute API
+├── src/
+│   ├── Core/                          Database, Jwt, Auth, Router, Http
+│   ├── Controllers/                   Auth, Team, Matchmaking, Match, Commerce, Provider, Admin, Privacy, Misc
+│   └── Support/                       Presenter, Notifier, Emailer, MatchRecommender, MidtransGateway, RateLimit, WorkflowDeadlines
+├── database/
+│   ├── schema.sql                     skema inti + master cabang
+│   ├── migrations/                    001–016
+│   └── seed*.php                      data demo (jangan dijalankan di production)
+├── bin/                               migrate, create_admin, process_deadlines, send_match_reminders, cleanup, backup, export_matchmaking_dataset
+├── ml/                                model AI matchmaking (JSON)
+└── tests/                             whitebox, edge_unit, blackbox_api, edge_api, build_report.py
 ```
